@@ -1,0 +1,439 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ant-typography h1.ant-typography,
+.ant-typography h2.ant-typography,
+.ant-typography h3.ant-typography,
+.ant-typography h4.ant-typography,
+.ant-typography h5.ant-typography,
+.ant-typography-title {
+  font-family:
+    'Space Grotesk',
+    'Inter',
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* The sidebar scrolls when a group expands past viewport height, but the
+   scrollbar itself reserves layout width — letting it render/derender as
+   groups open and close made every menu label shift horizontally. Hiding it
+   keeps scrolling but removes that reflow. */
+.app-sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.app-sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Signature wayfinding cue: the active sidebar item gets a luminous CoreFlow Cyan
+   indicator on its leading edge and active icon illumination. */
+.app-sidebar-menu .ant-menu-item-selected {
+  position: relative;
+}
+.app-sidebar-menu .ant-menu-item-selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3.5px;
+  border-radius: 0 3px 3px 0;
+  background: #00a0e3;
+  box-shadow: 0 0 10px rgba(0, 160, 227, 0.75);
+}
+.app-sidebar-menu .ant-menu-item-selected .anticon {
+  color: #00a0e3 !important;
+}
+
+/* The process step the shop floor should work on next — tinted so an operator
+   can find their row at a glance from a distance. */
+.erp-current-process-row > td {
+  background: #f0f9ff;
+}
+
+/* Detail-page summary strip (SUMMARY_PROPS): muted small label, emphasised value. */
+.erp-summary .ant-descriptions-item-label {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.5);
+  padding-bottom: 0 !important;
+}
+.erp-summary .ant-descriptions-item-content {
+  font-weight: 500;
+}
+.erp-summary .ant-descriptions-row:last-child > td {
+  padding-bottom: 0;
+}
+
+/* DataTable is always rendered inside a zero-padding Card body, so the
+   pagination row (page-size dropdown included) needs its own horizontal
+   inset to avoid sitting flush against the card edge. */
+.ant-table-pagination {
+  padding-inline: 16px;
+}
+
+/* Used by DataTable's `fillHeight` prop: makes the table body the only
+   scrollable region within its container, keeping the column header and
+   pagination bar fixed on screen instead of scrolling away with the page. */
+.erp-fill-height-table {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.erp-fill-height-table .ant-spin,
+.erp-fill-height-table .ant-spin-container,
+.erp-fill-height-table .ant-table,
+.erp-fill-height-table .ant-table-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.erp-fill-height-table .ant-table-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none !important;
+  overflow: auto !important;
+}
+
+/* Permissions matrix: folder rows read as section headers, and the "All" column is
+   fenced off from the per-action ones so the grid doesn't read as one wall of boxes. */
+.erp-permission-table .erp-permission-group-row > td {
+  background: #fafafa;
+  font-weight: 600;
+}
+.erp-permission-table .erp-permission-divider-cell {
+  border-left: 1px solid #f0f0f0;
+}
+.erp-permission-table .ant-table-tbody > tr > td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+/* Table row relative positioning and clean actions display */
+.ant-table-tbody > tr.ant-table-row {
+  position: relative;
+}
+
+/* Ensure the fixed-right actions cell seamlessly matches row hover */
+.ant-table-cell.erp-table-actions-cell {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  padding-right: 12px !important;
+  text-align: right;
+}
+
+/* ==========================================================================
+   Responsive ERP Layout Safeguards: Tables, Cards, Buttons, and Modals
+   ========================================================================== */
+
+/* Prevent flex containers from expanding beyond the viewport when containing wide tables */
+.ant-card,
+.ant-card-body,
+.ant-table-wrapper,
+.erp-data-table-wrapper {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.ant-table {
+  max-width: 100%;
+}
+
+.ant-table-container,
+.ant-table-content,
+.ant-table-body {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* --------------------------------------------------------------------------
+   Form field grids.
+
+   The column counts live here rather than in each form's inline `style`, so one
+   media query can collapse every form to a single column on a phone. Inline
+   `grid-template-columns` is unreachable from CSS without `!important`, which is
+   why a two-column header grid stayed two columns at 360px and squeezed a date
+   picker into ~110px — wide enough to render "2026…" and nothing else.
+   -------------------------------------------------------------------------- */
+.erp-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.erp-form-grid.is-3col {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+/* Picker + multi-select + button strip sitting above an editable item list. */
+.erp-form-grid.is-toolbar {
+  grid-template-columns: 1fr 2fr auto;
+  gap: 0 8px;
+  align-items: end;
+}
+
+@media (max-width: 767.98px) {
+  .erp-form-grid,
+  .erp-form-grid.is-3col,
+  .erp-form-grid.is-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  /* Form.Item brings its own bottom margin; a plain toolbar row does not. */
+  .erp-form-grid.is-toolbar {
+    row-gap: 12px;
+  }
+}
+
+/* Item-master category rail, horizontal strip variant (mobile). */
+.erp-items-rail.is-horizontal {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.erp-items-rail.is-horizontal::-webkit-scrollbar {
+  display: none;
+}
+
+.erp-items-rail.is-horizontal .ant-menu-horizontal {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+/* Mobile dialog & drawer bounding */
+.ant-drawer-content-wrapper {
+  max-width: 100vw !important;
+}
+
+.ant-modal {
+  max-width: calc(100vw - 24px) !important;
+  margin: 12px auto !important;
+}
+
+/* Button & toolbar resilience: prevent button text and rows from overflowing
+   boundaries. Only the width cap is global — antd buttons are deliberately
+   `nowrap`, and letting them wrap at desktop widths turns tight toolbars into
+   two-line buttons, so the wrapping is mobile-only (see the media query below). */
+.ant-btn {
+  max-width: 100%;
+}
+
+.erp-page-header-actions,
+.erp-page-header-actions .ant-space {
+  max-width: 100%;
+  flex-wrap: wrap !important;
+}
+
+/* NOTE: `.ant-row { max-width: 100% }` lives in the mobile media query below,
+   not here. A gutter Row is deliberately wider than its parent (negative side
+   margins that the Cols' padding cancels out), so capping it at 100% everywhere
+   shrank every Col's content by 8px a side and inset all Row content from the
+   container edge — measured 292px → 284px in a 600px parent. */
+
+/* Responsive Form Inputs, Pickers & Search Bars */
+.ant-picker,
+.ant-picker-range,
+.ant-select,
+.ant-input-number,
+.ant-input-affix-wrapper,
+.ant-input-search {
+  max-width: 100%;
+}
+
+/* Mobile & Tablet Optimizations */
+@media (max-width: 768px) {
+  /* Tabs scrollbar hiding for slick touch scrolling */
+  .ant-tabs-nav-wrap {
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ant-tabs-nav-wrap::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Make header action buttons flex-wrap nicely */
+  .erp-page-header-actions {
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  /* Only here: a long label wrapping beats it overflowing a narrow screen */
+  .ant-btn {
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  /* Filter bar rows & action strips: on a phone the 16px a gutter Row adds over
+     its parent is the difference between fitting and scrolling sideways. */
+  .ant-row {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Clean responsive pagination that stacks gracefully instead of breaking */
+  .ant-table-pagination.ant-pagination {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 8px !important;
+    row-gap: 8px !important;
+    margin: 12px 0 !important;
+    padding-inline: 8px !important;
+  }
+
+  .ant-table-pagination .ant-pagination-total-text {
+    width: 100% !important;
+    text-align: center !important;
+    margin-right: 0 !important;
+    font-size: 12px !important;
+  }
+
+  .ant-table-pagination .ant-pagination-options {
+    margin-left: 0 !important;
+  }
+
+  /* Responsive Modal Footers & Content */
+  .ant-modal .ant-modal-content {
+    padding: 16px 14px !important;
+  }
+  .ant-modal-footer {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+  }
+  .ant-modal-footer .ant-btn {
+    flex-grow: 1 !important;
+  }
+}
+
+/* ── Toasts (antd `message`) ─────────────────────────────────────────────────
+   antd hardcodes `closable: false` on message, so these never render a close
+   button of their own. DismissibleMessages makes a tap anywhere on a toast
+   clear it; the rules below make that tappable area obvious and finger-sized
+   on touch, where there is no hover to hint at it.
+
+   Selectors are doubled up (`.ant-message .ant-message-notice`) because antd's
+   own CSS-in-JS rules for layout out-specify a bare class — verified in the
+   browser: a single class won the ::after and padding but lost width/display. */
+
+.ant-message-notice-wrapper {
+  cursor: pointer;
+}
+
+@media (max-width: 767.98px) {
+  /* Clear of the fixed header. */
+  .ant-message {
+    top: 8px !important;
+  }
+
+  /* Stretch the notice across the screen so the text has room beside the ✕. */
+  .ant-message .ant-message-notice {
+    width: 100%;
+    padding-inline: 8px;
+  }
+
+  .ant-message .ant-message-notice-wrapper {
+    width: 100%;
+    /* Room on the right for the ✕ so long messages don't run under it. */
+    padding-inline: 14px 44px;
+    padding-block: 12px;
+    text-align: start;
+    position: relative;
+  }
+
+  /* Affordance only — the whole toast is the hit area, so this needs no
+     pointer handling of its own. */
+  .ant-message .ant-message-notice-wrapper::after {
+    content: '✕';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* 44px: minimum comfortable touch target. */
+    inline-size: 44px;
+    block-size: 100%;
+    min-block-size: 44px;
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.45;
+  }
+}
+
+/* Inline item rows inside a form (components/ui/ItemGridHeader + Form.List).
+   A validation message is taken out of the flow and dropped into the row's
+   bottom margin: without this, a message appearing or clearing as the user
+   picks an item resizes the row and shifts every field below it. */
+.erp-item-grid .ant-form-item {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+/* A grid item defaults to min-width:auto, so one long value — a picked item
+   like "FG0024 — MAIN BEARING CAP ASSEMBLY" — widens its column past the
+   track it was given and pushes every field out of line with its heading.
+   Letting the cells shrink keeps the columns where the header put them; the
+   control inside ellipsises instead. */
+.erp-item-grid > *,
+.erp-item-grid-header > * {
+  min-width: 0;
+}
+
+/* A picked item wraps onto a second line rather than ellipsising: the column
+   is narrow by necessity (six more fields share the row) and the name is the
+   one value the user has to be able to read back. Ant Design 6 puts the
+   ellipsis on `.ant-select-content` (v5's `.ant-select-selection-item` is
+   gone), and the control has no fixed height — it is an inline-flex box sized
+   by its content — so letting the text wrap is all that is needed for it to
+   grow downward. The grid's align-items:start keeps the rest of the row put. */
+.erp-item-grid .ant-select-single .ant-select-content {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  align-self: stretch;
+}
+
+.erp-item-grid .ant-form-item-explain {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
