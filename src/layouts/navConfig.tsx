@@ -1,6 +1,7 @@
 import {
   AppstoreOutlined,
   BarChartOutlined,
+  BuildOutlined,
   DashboardOutlined,
   InboxOutlined,
   SafetyCertificateOutlined,
@@ -119,6 +120,18 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: '/production/outsource', label: 'Outsource' },
       { path: '/production/rejection-review', label: 'Rejection Review' },
       { path: '/production/entries', label: 'Production Entry' },
+      { path: '/production/furnace-logs', label: 'Furnace Log Sheet' },
+      { path: '/production/labour-cost-per-kg', label: 'Labour Cost Per Kg' },
+      { path: '/production/item-costing', label: 'Item Costing' },
+    ],
+  },
+  {
+    key: '/maintenance',
+    icon: <BuildOutlined />,
+    label: 'Maintenance',
+    children: [
+      { path: '/maintenance/schedules', label: 'Schedules' },
+      { path: '/maintenance/logs', label: 'Logs' },
     ],
   },
   {

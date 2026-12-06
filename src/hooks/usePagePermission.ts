@@ -63,6 +63,10 @@ const UNGOVERNED_MODULES = [
   'gauge-instruments',
   'packing-materials',
   'rejection-reasons',
+  // Not ungoverned on ERP-BE — its menu row just isn't synced yet (see
+  // withStaticProductionItems). Open until the sidebar sends it, then its real
+  // grants apply; ERP-BE enforces them on every call either way.
+  'furnace-logs',
 ] as const
 
 const UNGOVERNED_ROUTES = UNGOVERNED_MODULES.flatMap(key =>

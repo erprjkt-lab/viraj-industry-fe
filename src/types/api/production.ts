@@ -537,3 +537,122 @@ export interface RejectionReasonPayload {
   code?: string | null
   status?: number
 }
+
+// ── Furnace Log Sheet ── one log per date + furnace, one item per heat
+// (ERP-BE FurnaceLogResource / FurnaceLogItemResource). Decimals arrive as
+// strings ("1.250") and times as "HH:mm:ss".
+
+export interface ApiFurnaceLogItem {
+  id: number
+  furnace_log_id: number
+  sr_no: number
+  item_id: number | null
+  item_name?: string | null
+  heat_code: string | null
+  melting_scrap_pct: string | null
+  melting_foundry_return_pct: string | null
+  melting_c: string | null
+  melting_si: string | null
+  melting_mn: string | null
+  furnace_temp: string | null
+  ce_meter: string | null
+  ce_c: string | null
+  ce_si: string | null
+  ce_h: string | null
+  mould_box_nos: string | null
+  remarks: string | null
+  loading_time: string | null
+  heating_time: string | null
+  pouring_time: string | null
+  sequence_no: number
+}
+
+export interface ApiFurnaceLog {
+  id: number
+  log_date: string
+  supervisor_id: number | null
+  supervisor_name?: string | null
+  furnace_id: number
+  furnace_name?: string | null
+  grade_id: number | null
+  grade_name?: string | null
+  prepared_by: number | null
+  prepared_by_name?: string | null
+  reviewed_by: number | null
+  reviewed_by_name?: string | null
+  items?: ApiFurnaceLogItem[]
+}
+
+export type FurnaceLogItemPayload = Partial<Omit<ApiFurnaceLogItem, 'furnace_log_id' | 'item_name'>>
+
+export interface FurnaceLogPayload {
+  log_date?: string
+  furnace_id?: number
+  supervisor_id?: number
+  grade_id?: number
+  prepared_by?: number
+  reviewed_by?: number
+  items?: FurnaceLogItemPayload[]
+}
+
+// ── Labour Cost Per Kg ── ERP-BE LabourCostResource. cost_per_kg is worked out
+// on ERP-BE (total_salary ÷ total_casting), null when no casting was made.
+export interface ApiLabourCost {
+  id: number
+  entry_date: string
+  /** Month name, e.g. "April". */
+  month: string
+  year: number
+  total_casting: string
+  total_salary: string
+  cost_per_kg: string | null
+}
+
+export interface LabourCostPayload {
+  entry_date: string
+  month: string
+  year: number
+  total_casting: number
+  total_salary: number
+}
+
+// ── Item Costing ── ERP-BE ItemCostingResource; each row's costing is
+// rate × use_material ÷ batch, totals recomputed on every save.
+export interface ApiItemCostingItem {
+  id: number
+  costing_id: number
+  material_name: string
+  rate: string
+  batch: string
+  use_material: string
+  costing: string
+  sequence_no: number
+}
+
+export interface ApiItemCosting {
+  id: number
+  item_id: number
+  item_name?: string | null
+  item_code?: string | null
+  batch: string
+  casting_price: string
+  total_cost: string
+  /** total_cost − casting_price. */
+  difference: string
+  items?: ApiItemCostingItem[]
+  updated_at: string | null
+}
+
+export interface ItemCostingPayload {
+  item_id: number
+  batch: number
+  casting_price: number
+  items: {
+    id?: number
+    material_name: string
+    rate: number
+    batch: number
+    use_material: number
+    sequence_no: number
+  }[]
+}

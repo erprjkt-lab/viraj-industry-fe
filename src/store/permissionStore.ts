@@ -249,6 +249,13 @@ export const usePermissionStore = create<PermissionState>()(
         isLoaded: state.isLoaded,
         lastFetched: state.lastFetched,
       }),
+      // The route map is built from this app's MODULE_PAGES, which change with
+      // every release. Rebuild it from the saved menu on load, or a page added
+      // since the last fetch shows in the sidebar yet answers "No access".
+      merge: (persisted, current) => {
+        const state = { ...current, ...(persisted as Partial<PermissionState>) }
+        return { ...state, ...extractPermissionsFromSidebar(state.sidebarTree) }
+      },
     },
   ),
 )

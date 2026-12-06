@@ -1,3 +1,4 @@
+import type { LookupOptions } from '@/hooks/usePagedLookup'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { finishedGoodsApi } from '@/api/items'
 import type { ApiItemCategory, ApiItemMaster, ApiMaterialGrade, ApiUom } from '@/types/api/masters'
@@ -180,3 +181,10 @@ export function useDeleteFinishedGood() {
     },
   })
 }
+
+/** useFinishedGoods shaped for usePagedLookup's (page, perPage, options) — a code/name picker. */
+export const useFinishedGoodLookup = (
+  page: number,
+  perPage: number,
+  { search, enabled = true }: LookupOptions,
+) => useFinishedGoods(page, perPage, false, enabled, search)

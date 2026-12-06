@@ -297,3 +297,81 @@ export interface InspectionParameter {
   controlMethod?: string
   status: Status
 }
+
+/** The readings every heat row carries — one row of the Furnace Log Sheet. */
+export interface FurnaceHeatReadings {
+  itemId?: string
+  heatCode?: string
+  meltingScrapPct?: number
+  meltingFoundryReturnPct?: number
+  meltingC?: number
+  meltingSi?: number
+  meltingMn?: number
+  furnaceTemp?: number
+  ceMeter?: number
+  ceC?: number
+  ceSi?: number
+  ceH?: number
+  mouldBoxNos?: string
+  remarks?: string
+  /** HH:mm */
+  loadingTime?: string
+  heatingTime?: string
+  pouringTime?: string
+}
+
+/** The sheet header, shared by every heat of one date + furnace. */
+export interface FurnaceSheetHeader {
+  logDate: string
+  furnaceId: string
+  supervisorId?: string
+  gradeId?: string
+  preparedBy?: string
+  reviewedBy?: string
+}
+
+/** One heat, flattened with its sheet's header for the list. */
+export interface FurnaceHeat extends FurnaceHeatReadings, FurnaceSheetHeader {
+  id: string
+  logId: string
+  srNo: number
+  sequenceNo: number
+  itemName?: string
+  furnaceName?: string
+  supervisorName?: string
+  gradeName?: string
+  preparedByName?: string
+  reviewedByName?: string
+}
+
+export interface LabourCost {
+  id: string
+  entryDate: string
+  month: string
+  year: number
+  totalCasting: number
+  totalSalary: number
+  costPerKg?: number
+}
+
+export interface ItemCostingRow {
+  id: string
+  materialName: string
+  rate: number
+  batch: number
+  useMaterial: number
+  costing: number
+}
+
+export interface ItemCosting {
+  id: string
+  itemId: string
+  itemName?: string
+  itemCode?: string
+  batch: number
+  castingPrice: number
+  totalCost: number
+  difference: number
+  rows: ItemCostingRow[]
+  updatedAt?: string
+}
