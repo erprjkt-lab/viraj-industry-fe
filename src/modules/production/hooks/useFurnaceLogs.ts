@@ -19,6 +19,23 @@ const str = (value: number | string | null | undefined) =>
 /** ERP-BE returns "HH:mm:ss" but validates input as "HH:mm". */
 const hhmm = (value: string | null) => value?.slice(0, 5) || undefined
 
+const minutesOf = (time: string) => {
+  const [h, m] = time.split(':').map(Number)
+  return h * 60 + m
+}
+
+/**
+ * Time taken between two HH:mm readings on the sheet, as "1h 05m". A later
+ * reading earlier on the clock is taken as the next day (a heat running past
+ * midnight). Blank when either reading is missing.
+ */
+// ponytail: assumes a gap under 24h — the sheet records times, not dates.
+export function timeGap(from?: string, to?: string): string | undefined {
+  if (!from || !to) return undefined
+  const minutes = (minutesOf(to) - minutesOf(from) + 1440) % 1440
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+}
+
 export function toFurnaceHeats(log: ApiFurnaceLog): FurnaceHeat[] {
   return (log.items ?? []).map(item => ({
     id: String(item.id),
