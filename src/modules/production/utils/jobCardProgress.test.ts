@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { JobCardMovement, JobCardRouteStep, ProcessLog } from '@/types/production'
-import { computeJobCardTotals, computeStepProgress } from './jobCardProgress'
+import { computeJobCardTotals, computeStepProgress, splitAcceptance } from './jobCardProgress'
 
 const routes: JobCardRouteStep[] = [
   { id: '1', processId: '10', processName: 'Cutting', sequenceNo: 1 },
@@ -273,5 +273,49 @@ describe('computeJobCardTotals', () => {
 
     expect(totals.completedQty).toBe(0)
     expect(totals.rejectedQty).toBe(0)
+  })
+})
+
+describe('splitAcceptance', () => {
+  const movement = (id: string, movedAt: string, movedQty: number, accepted = 0) =>
+    ({
+      id,
+      movedAt,
+      movedQty,
+      acceptances: accepted
+        ? [
+            {
+              id: `a-${id}`,
+              movementId: id,
+              acceptedQty: accepted,
+              shortQty: 0,
+              acceptedAt: movedAt,
+            },
+          ]
+        : [],
+    }) as unknown as JobCardMovement
+
+  it('spreads the qty across movements oldest first, one acceptance each', () => {
+    // The screenshot case: a rework send-back plus a forward move, 10 each.
+    const movements = [
+      movement('pouring', '2026-12-06T15:35:00Z', 10),
+      movement('send-back', '2026-12-06T15:12:00Z', 10),
+    ]
+    expect(splitAcceptance(movements, 20)).toEqual([
+      { movementId: 'send-back', acceptedQty: 10, shortQty: 0 },
+      { movementId: 'pouring', acceptedQty: 10, shortQty: 0 },
+    ])
+  })
+
+  it('fills accepted first, then short, and skips settled movements', () => {
+    const movements = [
+      movement('done', '2026-12-01T00:00:00Z', 5, 5),
+      movement('m1', '2026-12-02T00:00:00Z', 10),
+      movement('m2', '2026-12-03T00:00:00Z', 10),
+    ]
+    expect(splitAcceptance(movements, 12, 3)).toEqual([
+      { movementId: 'm1', acceptedQty: 10, shortQty: 0 },
+      { movementId: 'm2', acceptedQty: 2, shortQty: 3 },
+    ])
   })
 })

@@ -6,6 +6,7 @@ import { DataTable } from '@/components/ui/DataTable'
 import { Modal } from '@/components/ui/Modal'
 import type { JobCardMovement } from '@/types/production'
 import { useAcceptMovement } from '../hooks/useJobCardMovements'
+import { outstandingOf, splitAcceptance } from '../utils/jobCardProgress'
 import type { StepProgress } from '../utils/jobCardProgress'
 import { getErrorMessage } from '@/api/client'
 import { formatDateTime } from '@/utils/date'
@@ -22,14 +23,6 @@ export interface AcceptProductionModalProps {
 interface AcceptFormValues {
   acceptedQty: number
   shortQty?: number
-}
-
-function outstandingOf(movement: JobCardMovement): number {
-  const settled = movement.acceptances.reduce(
-    (sum, acceptance) => sum + acceptance.acceptedQty + acceptance.shortQty,
-    0,
-  )
-  return Math.max(movement.movedQty - settled, 0)
 }
 
 export const AcceptProductionModal: FC<AcceptProductionModalProps> = ({
@@ -71,19 +64,22 @@ export const AcceptProductionModal: FC<AcceptProductionModalProps> = ({
       return
     }
 
-    // Acceptances post against a movement; the backend pools them across the
-    // from/to process pair, so settling the oldest open movement is safe.
-    const target = [...movements].reverse().find(movement => outstandingOf(movement) > 0)
-    if (!target) {
+    const parts = splitAcceptance(movements, values.acceptedQty, values.shortQty ?? 0)
+    if (parts.length === 0) {
       message.error('Nothing is waiting to be accepted at this process')
       return
     }
 
     try {
-      await acceptMovement({
-        movementId: target.id,
-        payload: { accepted_qty: values.acceptedQty, short_qty: values.shortQty ?? 0 },
-      })
+      // One acceptance per movement, posted in turn — ERP-BE checks each against
+      // its own from/to process pair. If one fails, the ones before it stand and
+      // the refetched table shows what is still outstanding.
+      for (const part of parts) {
+        await acceptMovement({
+          movementId: part.movementId,
+          payload: { accepted_qty: part.acceptedQty, short_qty: part.shortQty },
+        })
+      }
       message.success(`Accepted ${values.acceptedQty} into ${step?.step.processName ?? 'process'}`)
       onClose()
     } catch (error) {
