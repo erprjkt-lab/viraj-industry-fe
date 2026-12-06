@@ -124,6 +124,13 @@ const PurchaseRequisitionList = lazy(() =>
 const SupplierQuotationForm = lazy(() =>
   loadProcurement().then(m => ({ default: m.SupplierQuotationForm })),
 )
+const loadMaintenance = () => import('@/modules/maintenance')
+const MaintenanceLogList = lazy(() =>
+  loadMaintenance().then(m => ({ default: m.MaintenanceLogList })),
+)
+const MaintenanceScheduleList = lazy(() =>
+  loadMaintenance().then(m => ({ default: m.MaintenanceScheduleList })),
+)
 const loadProduction = () => import('@/modules/production')
 const BomList = lazy(() => loadProduction().then(m => ({ default: m.BomList })))
 const ItemBomForm = lazy(() => loadProduction().then(m => ({ default: m.ItemBomForm })))
@@ -136,6 +143,9 @@ const ItemInspectionParameterForm = lazy(() =>
 const ItemProcessRouteForm = lazy(() =>
   loadProduction().then(m => ({ default: m.ItemProcessRouteForm })),
 )
+const LabourCostList = lazy(() => loadProduction().then(m => ({ default: m.LabourCostList })))
+const ItemCostingList = lazy(() => loadProduction().then(m => ({ default: m.ItemCostingList })))
+const FurnaceLogList = lazy(() => loadProduction().then(m => ({ default: m.FurnaceLogList })))
 const JobCardDetail = lazy(() => loadProduction().then(m => ({ default: m.JobCardDetail })))
 const JobCardForm = lazy(() => loadProduction().then(m => ({ default: m.JobCardForm })))
 const JobCardList = lazy(() => loadProduction().then(m => ({ default: m.JobCardList })))
@@ -230,6 +240,11 @@ const IMPLEMENTED_PATHS = new Set([
   '/production/outsource',
   '/production/rejection-review',
   '/production/entries',
+  '/production/furnace-logs',
+  '/production/labour-cost-per-kg',
+  '/production/item-costing',
+  '/maintenance/schedules',
+  '/maintenance/logs',
   '/quality/ipr',
   '/quality/fir',
   '/quality/iir',
@@ -409,6 +424,12 @@ function App() {
                   element={<RejectionReviewDetail />}
                 />
                 <Route path="/production/rejection-reasons" element={<RejectionReasonList />} />
+                <Route path="/production/furnace-logs" element={<FurnaceLogList />} />
+                <Route path="/production/labour-cost-per-kg" element={<LabourCostList />} />
+                <Route path="/production/item-costing" element={<ItemCostingList />} />
+
+                <Route path="/maintenance/schedules" element={<MaintenanceScheduleList />} />
+                <Route path="/maintenance/logs" element={<MaintenanceLogList />} />
 
                 <Route path="/quality/ipr" element={<IprList />} />
                 <Route path="/quality/fir" element={<FirList />} />

@@ -108,6 +108,12 @@ export const MODULE_PAGES: Record<string, { path: string; label: string }[]> = {
     { path: '/production/rejection-review', label: 'Rejection Review' },
     { path: '/production/entries', label: 'Production Entry' },
   ],
+  'furnace-logs': [{ path: '/production/furnace-logs', label: 'Furnace Log Sheet' }],
+  'labour-cost-per-kg': [{ path: '/production/labour-cost-per-kg', label: 'Labour Cost Per Kg' }],
+  'item-costings': [{ path: '/production/item-costing', label: 'Item Costing' }],
+
+  'maintenance-schedules': [{ path: '/maintenance/schedules', label: 'Schedules' }],
+  'maintenance-logs': [{ path: '/maintenance/logs', label: 'Logs' }],
 
   'inspection-parameters': [
     { path: '/quality/inspection-parameters', label: 'Inspection Parameters' },
@@ -283,6 +289,28 @@ export function withStaticAdminItems(
       children: [companyInfo],
     },
   ]
+}
+
+export const FURNACE_LOG_PATH = '/production/furnace-logs'
+
+/**
+ * Adds Furnace Log Sheet under Production while ERP-BE's menu table still lacks it.
+ *
+ * The module is in its `config/rbac_modules.php`, but its menu row only appears
+ * once `php artisan rbac:sync-modules` runs on that server. Until then the menu
+ * never mentions it. Like withStaticAdminItems, it takes itself back out the
+ * moment the backend sends the module, so delete it once that has happened.
+ * ERP-BE still enforces `furnace-logs` permissions on every call.
+ */
+export function withStaticProductionItems(items: SidebarItem[]): SidebarItem[] {
+  if (hasLeaf(items, FURNACE_LOG_PATH)) return items
+
+  const furnaceLog: SidebarLeaf = { key: FURNACE_LOG_PATH, label: 'Furnace Log Sheet' }
+  return items.map(item =>
+    isSubmenu(item) && item.label.trim().toLowerCase() === 'production'
+      ? { ...item, children: [...item.children, furnaceLog] }
+      : item,
+  )
 }
 
 /**

@@ -31,6 +31,7 @@ import {
   findActiveKeys,
   getKeyPath,
   withStaticAdminItems,
+  withStaticProductionItems,
 } from '@/layouts/sidebarNav'
 import { useAppStore } from '@/store'
 import { usePermissionStore } from '@/store/permissionStore'
@@ -68,9 +69,8 @@ export const AppLayout: FC = () => {
   // loads (or if it fails) only the dashboard shows.
   const { data: sidebarTree } = useSidebarMenu()
   const canReadCompanyInfo = usePermissionStore(state => state.canRead('company-info'))
-  const sidebarItems = withStaticAdminItems(
-    buildSidebarItems(sidebarTree ?? []),
-    canReadCompanyInfo,
+  const sidebarItems = withStaticProductionItems(
+    withStaticAdminItems(buildSidebarItems(sidebarTree ?? []), canReadCompanyInfo),
   )
   // The BE tree carries its own Dashboard module (mapped to '/'), so the hardcoded
   // entry is only a fallback for before the menu loads — otherwise it duplicates.
