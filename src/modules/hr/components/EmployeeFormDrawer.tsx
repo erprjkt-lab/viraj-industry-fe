@@ -153,7 +153,7 @@ const EmployeeFormDrawerInner: FC<EmployeeFormDrawerProps> = ({ open, onClose, e
       submitting={creating || updating}
       submitText={isEdit ? 'Update Employee' : 'Save Employee'}
     >
-      <Form form={form} layout="vertical" initialValues={{ status: 'active' }}>
+      <Form form={form} layout="vertical" initialValues={{ status: 'active', joinDate: dayjs() }}>
         <FormSection title="Personal Information">
           <div className="erp-form-grid">
             <FormField
