@@ -20,6 +20,7 @@ function toChallanRequest(api: ApiJobCardChallanRequest): ChallanRequest {
     dispatchedQty: Number(api.dispatched_qty),
     consumedQty: Number(api.consumed_qty),
     pendingQty: Number(api.pending_qty),
+    isRework: api.is_rework ?? false,
     status: api.status === 1 ? 'fulfilled' : 'pending',
     requestedByName: api.requested_by_name ?? undefined,
     requestedAt: api.requested_at ?? undefined,

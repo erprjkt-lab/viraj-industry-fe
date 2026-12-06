@@ -1,4 +1,10 @@
-import type { JobCardMovement, JobCardRouteStep, ProcessLog } from '@/types/production'
+import type {
+  Challan,
+  ChallanRequest,
+  JobCardMovement,
+  JobCardRouteStep,
+  ProcessLog,
+} from '@/types/production'
 
 export interface StepProgress {
   step: JobCardRouteStep
@@ -17,6 +23,9 @@ export interface StepProgress {
   pendingQty: number
   /** Produced OK here and not yet moved on to the next process. */
   readyToMoveQty: number
+  /** Spoken for by outsourcing here: requested and not yet back from the vendor.
+   *  Already taken out of pendingQty. Set by withOutsourceClaims. */
+  outsourcedQty?: number
   isFirst: boolean
   isLast: boolean
   isCurrent: boolean
@@ -199,4 +208,37 @@ export function splitAcceptance(
     if (a + s > 0) parts.push({ movementId: movement.id, acceptedQty: a, shortQty: s })
   }
   return parts
+}
+
+/**
+ * Takes outsourced qty out of each step's pending, per bucket, the way ERP-BE
+ * does before it lets a step log in-house or raise another outsource request
+ * (JobCardChallanRequestService::getClaimedBalance): everything requested and
+ * not taken back in-house, less what the vendor has already sent back
+ * (received or rejected). Without this the page offers Log on qty that is
+ * sitting at a vendor, and ERP-BE refuses it.
+ */
+export function withOutsourceClaims(
+  rows: StepProgress[],
+  isRework: boolean,
+  requests: ChallanRequest[],
+  challans: Challan[],
+): StepProgress[] {
+  // A challan can carry lines for other job cards; matching lines to this job
+  // card's own requests keeps only ours.
+  const lines = challans.flatMap(challan => challan.items)
+  const claimAt = (processId: string) => {
+    const mine = requests.filter(r => r.processId === processId && r.isRework === isRework)
+    const ids = new Set(mine.map(r => r.id))
+    const requested = mine.reduce((sum, r) => sum + r.requestedQty - r.consumedQty, 0)
+    const back = lines
+      .filter(line => ids.has(line.challanRequestId))
+      .reduce((sum, line) => sum + line.receivedQty + line.rejectedQty, 0)
+    return Math.max(requested - back, 0)
+  }
+
+  return rows.map(row => {
+    const outsourcedQty = claimAt(row.step.processId)
+    return { ...row, outsourcedQty, pendingQty: Math.max(row.pendingQty - outsourcedQty, 0) }
+  })
 }

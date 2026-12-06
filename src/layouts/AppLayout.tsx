@@ -37,7 +37,7 @@ import { usePermissionStore } from '@/store/permissionStore'
 import { useAuthStore } from '@/store/authStore'
 import { SIDEBAR_BG, SIDEBAR_BORDER } from '@/theme/sidebar'
 import { FONT_DISPLAY } from '@/theme/typography'
-import brandMark from '@/assets/brand/02.png'
+import brandMark from '@/assets/brand/virat-logo.png'
 
 const { Header, Sider, Content } = Layout
 
@@ -188,7 +188,7 @@ export const AppLayout: FC = () => {
               >
                 <img
                   src={brandMark}
-                  alt="CoreFlow Tech"
+                  alt="Virat Industries"
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 />
               </div>
@@ -203,7 +203,7 @@ export const AppLayout: FC = () => {
                     lineHeight: 1.2,
                   }}
                 >
-                  CoreFlow <span style={{ color: '#00A0E3' }}>Tech</span>
+                  Virat <span style={{ color: '#00A0E3' }}>Industries</span>
                 </Typography.Text>
                 <span
                   style={{
@@ -280,7 +280,7 @@ export const AppLayout: FC = () => {
             >
               <img
                 src={brandMark}
-                alt="CoreFlow Tech"
+                alt="Virat Industries"
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />
             </div>
@@ -296,7 +296,7 @@ export const AppLayout: FC = () => {
                     lineHeight: 1.2,
                   }}
                 >
-                  CoreFlow <span style={{ color: '#00A0E3' }}>Tech</span>
+                  Virat <span style={{ color: '#00A0E3' }}>Industries</span>
                 </Typography.Text>
                 <span
                   style={{
@@ -355,11 +355,11 @@ export const AppLayout: FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <img
                   src={brandMark}
-                  alt="CoreFlow"
+                  alt="Virat Industries"
                   style={{ width: 22, height: 22, objectFit: 'contain' }}
                 />
                 <Typography.Text style={{ fontWeight: 700, fontSize: 14 }}>
-                  CoreFlow <span style={{ color: '#00A0E3' }}>Tech</span>
+                  Virat <span style={{ color: '#00A0E3' }}>Industries</span>
                 </Typography.Text>
               </div>
             )}
