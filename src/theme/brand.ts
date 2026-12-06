@@ -1,6 +1,5 @@
 /**
- * CoreFlow Tech — Official Brand Color Palette
- * Derived directly from official vector logo assets (01.svg & 02.svg)
+ * App colour palette (inherited from the CoreFlow Tech theme)
  *
  * Core Logo Colors:
  * - COREFLOW_CYAN: #00A0E3 (Signature Vibrant Cyan / Electric Azure)

@@ -14,8 +14,7 @@ import { useNavigate } from 'react-router-dom'
 import { getErrorMessage } from '@/api/client'
 import { useLogin } from '@/hooks/useAuth'
 import type { LoginPayload } from '@/types/api/auth'
-import brandLogo from '@/assets/brand/01.png'
-import brandMark from '@/assets/brand/02.png'
+import brandLogo from '@/assets/brand/virat-logo.png'
 import './Login.css'
 
 export const Login: FC = () => {
@@ -27,7 +26,7 @@ export const Login: FC = () => {
   const handleFinish = (values: LoginPayload) => {
     submitLogin(values, {
       onSuccess: () => {
-        message.success('Authenticated successfully. Welcome back to CoreFlow!')
+        message.success('Authenticated successfully. Welcome back to Virat Industries!')
         navigate('/', { replace: true })
       },
       onError: error => {
@@ -45,7 +44,7 @@ export const Login: FC = () => {
         <div style={{ marginTop: 12, lineHeight: 1.6, color: '#475569' }}>
           <p>
             Employee accounts and permission tokens are managed by your organization&apos;s
-            designated <strong>CoreFlow System Administrator</strong>.
+            designated <strong>Virat Industries system administrator</strong>.
           </p>
           <div
             style={{
@@ -86,10 +85,13 @@ export const Login: FC = () => {
         {/* ==================================================================
             PART 1: LEFT BRAND & ENTERPRISE HIGHLIGHTS DECK
             ================================================================== */}
-        <section className="cf-part-brand" aria-label="CoreFlow Enterprise Info">
+        <section className="cf-part-brand" aria-label="Virat Industries">
           <div className="cf-brand-top">
             <div className="cf-brand-header-row">
-              <img src={brandLogo} alt="CoreFlow Tech" className="cf-left-logo-img" />
+              <div className="cf-left-brand">
+                <img src={brandLogo} alt="Virat Industries" className="cf-left-logo-img" />
+                <span className="cf-left-wordmark">Virat Industries</span>
+              </div>
               <div className="cf-status-pill">
                 <span className="cf-pulse-green" />
                 <span>Cloud v4.2 Active</span>
@@ -156,8 +158,10 @@ export const Login: FC = () => {
 
           {/* Mobile Brand Row (only on narrow viewports) */}
           <div className="cf-mobile-brand-row">
-            <img src={brandLogo} alt="CoreFlow Tech" style={{ height: 36 }} />
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#00A0E3' }}>ENTERPRISE ERP</span>
+            <img src={brandLogo} alt="Virat Industries" style={{ height: 36 }} />
+            <span style={{ fontSize: 11, fontWeight: 700, color: '#00A0E3' }}>
+              VIRAT INDUSTRIES
+            </span>
           </div>
 
           {/* Right Header with Brand Mark */}
@@ -168,7 +172,7 @@ export const Login: FC = () => {
             </div>
 
             <div className="cf-auth-mark-box">
-              <img src={brandMark} alt="CoreFlow Mark" className="cf-auth-mark-img" />
+              <img src={brandLogo} alt="Virat Industries" className="cf-auth-mark-img" />
             </div>
           </header>
 
@@ -248,7 +252,7 @@ export const Login: FC = () => {
           {/* Card Bottom Footer */}
           <footer className="cf-auth-footer">
             <span>Zero-Trust Enterprise Protocol</span>
-            <span>&copy; {new Date().getFullYear()} CoreFlow Tech</span>
+            <span>&copy; {new Date().getFullYear()} Virat Industries</span>
           </footer>
         </section>
       </main>

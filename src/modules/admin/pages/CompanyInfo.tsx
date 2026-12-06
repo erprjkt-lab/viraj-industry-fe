@@ -99,7 +99,7 @@ export const CompanyInfo: FC = () => {
                     label="Company Name"
                     name="name"
                     rules={[{ required: true, message: 'Company name is required' }]}
-                    placeholder="CoreFlow Tech Pvt. Ltd."
+                    placeholder="Virat Industries"
                   />
                 </Col>
                 <Col xs={24} md={6}>
@@ -144,7 +144,7 @@ export const CompanyInfo: FC = () => {
                   />
                 </Col>
                 <Col xs={24} md={8}>
-                  <FormField label="Website" name="website" placeholder="coreflowtech.com" />
+                  <FormField label="Website" name="website" placeholder="www.example.com" />
                 </Col>
               </Row>
             </FormSection>

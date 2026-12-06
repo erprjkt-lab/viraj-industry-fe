@@ -190,11 +190,24 @@
   margin-bottom: 20px;
 }
 
+.cf-left-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .cf-left-logo-img {
-  height: 42px;
-  width: auto;
+  height: 56px;
+  width: 56px;
   object-fit: contain;
-  filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 160, 227, 0.4));
+  filter: drop-shadow(0 2px 8px rgba(0, 160, 227, 0.4));
+}
+
+.cf-left-wordmark {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.01em;
 }
 
 .cf-status-pill {
