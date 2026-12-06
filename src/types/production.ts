@@ -138,6 +138,8 @@ export interface ChallanRequest {
   dispatchedQty: number
   consumedQty: number
   pendingQty: number
+  /** Raised from the rework table: its qty comes out of the rework bucket. */
+  isRework: boolean
   status: ChallanRequestStatus
   requestedByName?: string
   requestedAt?: string

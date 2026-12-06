@@ -48,7 +48,9 @@ import { MoveForwardModal } from '../components/MoveForwardModal'
 import { ReceiveProductionModal } from '../components/ReceiveProductionModal'
 import { RequestOutsourceModal } from '../components/RequestOutsourceModal'
 import { ReturnMaterialModal } from '../components/ReturnMaterialModal'
+import { useChallanRequestsForJobCard } from '../hooks/useChallanRequests'
 import { useItemBom } from '../hooks/useItemBom'
+import { useChallansForJobCard } from '../hooks/useJobCardChallans'
 import { useJobCard } from '../hooks/useJobCards'
 import {
   useDeleteMaterialIssue,
@@ -65,7 +67,11 @@ import {
 import { useDeleteProcessLog, useProcessLogs } from '../hooks/useProcessLogs'
 import { useProductionReceipts } from '../hooks/useProductionReceipts'
 import { useReworkReviewsForJobCard } from '../hooks/useRejections'
-import { computeJobCardTotals, computeStepProgress } from '../utils/jobCardProgress'
+import {
+  computeJobCardTotals,
+  computeStepProgress,
+  withOutsourceClaims,
+} from '../utils/jobCardProgress'
 import type { StepProgress } from '../utils/jobCardProgress'
 import { computeReworkSummary } from '../utils/reworkProgress'
 import { getErrorMessage } from '@/api/client'
@@ -148,16 +154,29 @@ export const JobCardDetail: FC = () => {
     rejections,
     isLoading: reworkLoading,
   } = useReworkReviewsForJobCard(id)
+  // Qty out at a vendor is not free to log or outsource again here (ERP-BE
+  // refuses both), so each table takes it out of Pending.
+  const { data: challanRequests } = useChallanRequestsForJobCard(id)
+  const { data: challans } = useChallansForJobCard(id)
 
   const orderedQty = jobCard?.orderedQty ?? 0
   // The first pass and the redo are two separate runs through the same route, so each
   // tab counts only its own logs. A rework log re-processes qty the first pass already
   // counted, and mixing them would double-count every step.
   const firstPassLogs = logs.filter(log => !log.isRework)
-  const progress = computeStepProgress(jobCard?.routes ?? [], firstPassLogs, movements, orderedQty)
+  const progress = withOutsourceClaims(
+    computeStepProgress(jobCard?.routes ?? [], firstPassLogs, movements, orderedQty),
+    false,
+    challanRequests,
+    challans,
+  )
   // One pooled rework pass, not a table per review: qty sent back to a process
   // is qty to redo at that process, whichever rejection put it there.
-  const rework = computeReworkSummary(jobCard?.routes ?? [], reworkReviews, logs, movements)
+  const reworkSummary = computeReworkSummary(jobCard?.routes ?? [], reworkReviews, logs, movements)
+  const rework = {
+    ...reworkSummary,
+    steps: withOutsourceClaims(reworkSummary.steps, true, challanRequests, challans),
+  }
   // A log has to cite a review, so a step takes the one that has been waiting
   // longest at it; a later step of the redo has no review of its own, so it
   // falls back to the oldest open one (ERP-BE only balances at the rework step).
@@ -192,12 +211,14 @@ export const JobCardDetail: FC = () => {
   // Nothing left unaccepted or pending anywhere on the route — there's no
   // backend "complete" action for a job card yet, so this is a display-only
   // signal, not the real jobCard.status.
-  const reworkOutstanding = rework.steps.some(row => row.pendingQty > 0 || row.unacceptedQty > 0)
+  const reworkOutstanding = rework.steps.some(
+    row => row.pendingQty > 0 || row.unacceptedQty > 0 || (row.outsourcedQty ?? 0) > 0,
+  )
   const isFullyProduced =
     progress.length > 0 &&
     finalOk > 0 &&
     balanceQty === 0 &&
-    progress.every(row => row.pendingQty === 0 && row.unacceptedQty === 0) &&
+    progress.every(row => row.pendingQty === 0 && row.unacceptedQty === 0 && !row.outsourcedQty) &&
     !reworkOutstanding
 
   const openDrawer = (
@@ -367,6 +388,13 @@ export const JobCardDetail: FC = () => {
     { title: 'OK', dataIndex: 'okQty', key: 'okQty', width: 80 },
     { title: 'Rejected', dataIndex: 'rejectedQty', key: 'rejectedQty', width: 95 },
     { title: 'Pending', dataIndex: 'pendingQty', key: 'pendingQty', width: 90 },
+    {
+      title: 'At Vendor',
+      dataIndex: 'outsourcedQty',
+      key: 'outsourcedQty',
+      width: 100,
+      render: (value?: number) => (value ? <Tag color="purple">{value}</Tag> : <span>0</span>),
+    },
     {
       title: 'To Move',
       dataIndex: 'readyToMoveQty',
