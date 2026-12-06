@@ -5,8 +5,6 @@ import {
   COMPANY_INFO_PATH,
   findActiveKeys,
   withStaticAdminItems,
-  withStaticProductionItems,
-  FURNACE_LOG_PATH,
 } from './sidebarNav'
 
 const node = (
@@ -276,38 +274,5 @@ describe('withStaticAdminItems', () => {
   it('adds nothing for a user without read company-info', () => {
     const items = [{ key: '/', label: 'Dashboard' }]
     expect(withStaticAdminItems(items, false)).toEqual(items)
-  })
-})
-
-describe('withStaticProductionItems', () => {
-  const furnaceLog = { key: FURNACE_LOG_PATH, label: 'Furnace Log Sheet' }
-
-  it('joins the Production folder the backend sends', () => {
-    const items = withStaticProductionItems([
-      {
-        key: 'folder-1',
-        label: 'Production',
-        children: [{ key: '/production/bom', label: 'BOM' }],
-      },
-    ])
-    expect(items[0]).toMatchObject({
-      children: [{ key: '/production/bom', label: 'BOM' }, furnaceLog],
-    })
-  })
-
-  it('stands down once the backend sends the module itself', () => {
-    const fromBackend = buildSidebarItems([
-      node({
-        id: 1,
-        name: 'Production',
-        children: [node({ id: 2, name: 'Furnace Log Sheet', module_key: 'furnace-logs' })],
-      }),
-    ])
-    expect(withStaticProductionItems(fromBackend)).toEqual(fromBackend)
-  })
-
-  it('adds nothing without a Production folder', () => {
-    const items = [{ key: '/', label: 'Dashboard' }]
-    expect(withStaticProductionItems(items)).toEqual(items)
   })
 })

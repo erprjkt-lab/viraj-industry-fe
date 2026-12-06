@@ -1,5 +1,6 @@
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import { App, Alert, Button, Card, Col, Form, Row, Space, Tag, Typography } from 'antd'
+import dayjs from 'dayjs'
 import type { FC } from 'react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -155,7 +156,11 @@ export const JobCardForm: FC = () => {
           form={form}
           layout="vertical"
           onFinish={handleFinish}
-          initialValues={{ manufacturingRoute: 'standard', overrideRoute: false }}
+          initialValues={{
+            jobCardDate: dayjs(),
+            manufacturingRoute: 'standard',
+            overrideRoute: false,
+          }}
         >
           <FormSection title="Basic Info">
             <Row gutter={24}>

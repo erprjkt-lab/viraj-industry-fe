@@ -163,3 +163,40 @@ export function computeJobCardTotals(
       orderedQty > 0 ? Math.min(Math.round((settledQty / orderedQty) * 100), 100) : 0,
   }
 }
+
+/** What is still waiting to be accepted on one movement. */
+export function outstandingOf(movement: JobCardMovement): number {
+  const settled = movement.acceptances.reduce(
+    (sum, acceptance) => sum + acceptance.acceptedQty + acceptance.shortQty,
+    0,
+  )
+  return Math.max(movement.movedQty - settled, 0)
+}
+
+/**
+ * Splits one accept (and short) qty across the open movements into a step,
+ * oldest first. ERP-BE balances each acceptance against its own movement's
+ * from/to process pair, so a step fed from two places — e.g. a rework send-back
+ * plus a forward move — needs one acceptance per movement, never the total
+ * posted against just one of them.
+ */
+export function splitAcceptance(
+  movements: JobCardMovement[],
+  acceptedQty: number,
+  shortQty = 0,
+): { movementId: string; acceptedQty: number; shortQty: number }[] {
+  let accept = acceptedQty
+  let short = shortQty
+  const parts = []
+  const oldestFirst = [...movements].sort((a, b) => a.movedAt.localeCompare(b.movedAt))
+  for (const movement of oldestFirst) {
+    let room = outstandingOf(movement)
+    const a = Math.min(accept, room)
+    room -= a
+    accept -= a
+    const s = Math.min(short, room)
+    short -= s
+    if (a + s > 0) parts.push({ movementId: movement.id, acceptedQty: a, shortQty: s })
+  }
+  return parts
+}

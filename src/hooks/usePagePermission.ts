@@ -58,16 +58,10 @@ export function resolveRoutePermissions(
  * only when ERP-BE genuinely has no module for it; once it gains one, delete the
  * entry and the screen starts obeying its permissions.
  */
-const UNGOVERNED_MODULES = [
-  'consumables',
-  'gauge-instruments',
-  'packing-materials',
-  'rejection-reasons',
-  // Not ungoverned on ERP-BE — its menu row just isn't synced yet (see
-  // withStaticProductionItems). Open until the sidebar sends it, then its real
-  // grants apply; ERP-BE enforces them on every call either way.
-  'furnace-logs',
-] as const
+// Empty: viraj-industry-be's registry governs every module this app has a page
+// for (consumables, gauge-instruments, packing-materials and rejection-reasons
+// included), so no screen is left open on the FE side.
+const UNGOVERNED_MODULES: string[] = []
 
 const UNGOVERNED_ROUTES = UNGOVERNED_MODULES.flatMap(key =>
   (MODULE_PAGES[key] ?? []).map(page => page.path),

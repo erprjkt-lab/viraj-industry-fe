@@ -149,7 +149,12 @@ export const EmployeeForm: FC = () => {
       />
 
       <Card>
-        <Form form={form} layout="vertical" onFinish={handleFinish}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleFinish}
+          initialValues={{ joinDate: dayjs() }}
+        >
           <FormSection title="Personal Information">
             <Row gutter={24}>
               <Col xs={24} sm={12} md={8}>
