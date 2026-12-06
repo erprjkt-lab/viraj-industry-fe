@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/api/furnaceLogs'
 import type { ApiFurnaceLog } from '@/types/api/production'
-import { saveHeat, toFurnaceHeats } from './useFurnaceLogs'
+import { saveHeat, timeGap, toFurnaceHeats } from './useFurnaceLogs'
 
 vi.mock('@/api/furnaceLogs', () => ({
   listFurnaceLogs: vi.fn(),
@@ -93,5 +93,21 @@ describe('furnace heats', () => {
       supervisor_id: 5,
       items: [expect.objectContaining({ id: 1, sr_no: 3, heat_code: 'H9' })],
     })
+  })
+})
+
+describe('timeGap', () => {
+  it('measures the time between two sheet readings', () => {
+    expect(timeGap('04:00', '05:00')).toBe('1h 00m')
+    expect(timeGap('10:15', '11:50')).toBe('1h 35m')
+  })
+
+  it('treats an earlier clock reading as the next day', () => {
+    expect(timeGap('23:30', '00:45')).toBe('1h 15m')
+  })
+
+  it('is blank until both readings are in', () => {
+    expect(timeGap('04:00', undefined)).toBeUndefined()
+    expect(timeGap(undefined, '05:00')).toBeUndefined()
   })
 })

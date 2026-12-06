@@ -19,7 +19,7 @@ import { useMachines } from '@/modules/masters/hooks/useMachines'
 import type { FurnaceHeat } from '@/types/production'
 import { formatDateTime } from '@/utils/date'
 import { FurnaceHeatDrawer } from '../components/FurnaceHeatDrawer'
-import { useDeleteFurnaceHeat, useFurnaceHeats } from '../hooks/useFurnaceLogs'
+import { timeGap, useDeleteFurnaceHeat, useFurnaceHeats } from '../hooks/useFurnaceLogs'
 
 const dash = (value: unknown) => (value == null || value === '' ? '—' : String(value))
 
@@ -64,6 +64,29 @@ const COLUMNS: TableColumnsType<FurnaceHeat> = [
   { title: 'Loading', dataIndex: 'loadingTime', key: 'loading', width: 80, render: dash },
   { title: 'Heating', dataIndex: 'heatingTime', key: 'heating', width: 80, render: dash },
   { title: 'Pouring', dataIndex: 'pouringTime', key: 'pouring', width: 80, render: dash },
+  {
+    title: 'Time Taken',
+    children: [
+      {
+        title: 'Loading → Heating',
+        key: 'loadToHeat',
+        width: 100,
+        render: (_, h) => dash(timeGap(h.loadingTime, h.heatingTime)),
+      },
+      {
+        title: 'Heating → Pouring',
+        key: 'heatToPour',
+        width: 100,
+        render: (_, h) => dash(timeGap(h.heatingTime, h.pouringTime)),
+      },
+      {
+        title: 'Loading → Pouring',
+        key: 'loadToPour',
+        width: 100,
+        render: (_, h) => dash(timeGap(h.loadingTime, h.pouringTime)),
+      },
+    ],
+  },
   { title: 'Supervisor', dataIndex: 'supervisorName', key: 'supervisor', width: 140, render: dash },
   { title: 'Grade', dataIndex: 'gradeName', key: 'grade', width: 100, render: dash },
 ]

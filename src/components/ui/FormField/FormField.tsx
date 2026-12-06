@@ -107,7 +107,14 @@ export const FormField: FC<FormFieldProps> = ({
       case 'date':
         return <DatePicker disabled={disabled} style={{ width: '100%' }} />
       case 'time':
-        return <TimePicker disabled={disabled} style={{ width: '100%' }} format="HH:mm" />
+        return (
+          <TimePicker
+            disabled={disabled}
+            style={{ width: '100%' }}
+            format="HH:mm"
+            needConfirm={false}
+          />
+        )
       default:
         return <Input placeholder={placeholder} disabled={disabled} />
     }

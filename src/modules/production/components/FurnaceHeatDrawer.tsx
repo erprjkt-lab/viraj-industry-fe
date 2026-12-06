@@ -13,7 +13,7 @@ import { useFinishedGoodLookup } from '@/modules/masters/hooks/useFinishedGoods'
 import { useMachines } from '@/modules/masters/hooks/useMachines'
 import { useMaterialGrades } from '@/modules/masters/hooks/useMaterialGrades'
 import type { FurnaceHeat, FurnaceHeatReadings } from '@/types/production'
-import { useSaveFurnaceHeat } from '../hooks/useFurnaceLogs'
+import { timeGap, useSaveFurnaceHeat } from '../hooks/useFurnaceLogs'
 
 const TIME_FORMAT = 'HH:mm'
 type TimeField = 'loadingTime' | 'heatingTime' | 'pouringTime'
@@ -85,6 +85,15 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
   const { data: items, select: itemsSelect } = usePagedLookup(useFinishedGoodLookup, {
     saved: savedLabels([[heat?.itemId, heat?.itemName]]),
   })
+
+  const loading = Form.useWatch('loadingTime', form)?.format(TIME_FORMAT)
+  const heating = Form.useWatch('heatingTime', form)?.format(TIME_FORMAT)
+  const pouring = Form.useWatch('pouringTime', form)?.format(TIME_FORMAT)
+  const gaps = [
+    ['Loading → Heating', timeGap(loading, heating)],
+    ['Heating → Pouring', timeGap(heating, pouring)],
+    ['Loading → Pouring', timeGap(loading, pouring)],
+  ]
 
   const furnaceOptions = furnaces.map(m => ({ label: `${m.code} — ${m.name}`, value: m.id }))
   const employeeOptions = employees.map(e => ({ label: e.fullName, value: e.id }))
@@ -261,19 +270,27 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
             </Col>
             <Col xs={8}>
               <Form.Item label="Loading Time" name="loadingTime">
-                <TimePicker format={TIME_FORMAT} style={{ width: '100%' }} />
+                <TimePicker format={TIME_FORMAT} needConfirm={false} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={8}>
               <Form.Item label="Heating Time" name="heatingTime">
-                <TimePicker format={TIME_FORMAT} style={{ width: '100%' }} />
+                <TimePicker format={TIME_FORMAT} needConfirm={false} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={8}>
               <Form.Item label="Pouring Time" name="pouringTime">
-                <TimePicker format={TIME_FORMAT} style={{ width: '100%' }} />
+                <TimePicker format={TIME_FORMAT} needConfirm={false} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
+            {/* Worked out here, not stored: ERP-BE keeps only the three clock times. */}
+            {gaps.map(([label, gap]) => (
+              <Col xs={8} key={label}>
+                <Form.Item label={label}>
+                  <Input value={gap ?? ''} placeholder="—" readOnly disabled />
+                </Form.Item>
+              </Col>
+            ))}
           </Row>
         </FormSection>
       </Form>
