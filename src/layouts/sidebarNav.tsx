@@ -291,28 +291,6 @@ export function withStaticAdminItems(
   ]
 }
 
-export const FURNACE_LOG_PATH = '/production/furnace-logs'
-
-/**
- * Adds Furnace Log Sheet under Production while ERP-BE's menu table still lacks it.
- *
- * The module is in its `config/rbac_modules.php`, but its menu row only appears
- * once `php artisan rbac:sync-modules` runs on that server. Until then the menu
- * never mentions it. Like withStaticAdminItems, it takes itself back out the
- * moment the backend sends the module, so delete it once that has happened.
- * ERP-BE still enforces `furnace-logs` permissions on every call.
- */
-export function withStaticProductionItems(items: SidebarItem[]): SidebarItem[] {
-  if (hasLeaf(items, FURNACE_LOG_PATH)) return items
-
-  const furnaceLog: SidebarLeaf = { key: FURNACE_LOG_PATH, label: 'Furnace Log Sheet' }
-  return items.map(item =>
-    isSubmenu(item) && item.label.trim().toLowerCase() === 'production'
-      ? { ...item, children: [...item.children, furnaceLog] }
-      : item,
-  )
-}
-
 /**
  * Longest-prefix match of the current route against the sidebar's leaf paths, plus the
  * submenu keys above it — so deep routes (e.g. a detail page) still highlight and open
