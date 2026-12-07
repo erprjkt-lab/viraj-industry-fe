@@ -99,7 +99,7 @@ export const CompanyInfo: FC = () => {
                     label="Company Name"
                     name="name"
                     rules={[{ required: true, message: 'Company name is required' }]}
-                    placeholder="Virat Industries"
+                    placeholder="Virat Foundry & Engineers"
                   />
                 </Col>
                 <Col xs={24} md={6}>

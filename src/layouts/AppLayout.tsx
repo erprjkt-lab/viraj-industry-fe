@@ -188,7 +188,7 @@ export const AppLayout: FC = () => {
               >
                 <img
                   src={brandMark}
-                  alt="Virat Industries"
+                  alt="Virat Foundry & Engineers"
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 />
               </div>
@@ -203,18 +203,18 @@ export const AppLayout: FC = () => {
                     lineHeight: 1.2,
                   }}
                 >
-                  Virat <span style={{ color: '#00A0E3' }}>Industries</span>
+                  Virat
                 </Typography.Text>
                 <span
                   style={{
                     fontSize: 9,
                     fontWeight: 600,
-                    color: 'rgba(255, 255, 255, 0.45)',
+                    color: '#00A0E3',
                     letterSpacing: '0.12em',
                     textTransform: 'uppercase',
                   }}
                 >
-                  Enterprise ERP
+                  Foundry &amp; Engineers
                 </span>
               </div>
             </div>
@@ -280,7 +280,7 @@ export const AppLayout: FC = () => {
             >
               <img
                 src={brandMark}
-                alt="Virat Industries"
+                alt="Virat Foundry & Engineers"
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />
             </div>
@@ -296,18 +296,18 @@ export const AppLayout: FC = () => {
                     lineHeight: 1.2,
                   }}
                 >
-                  Virat <span style={{ color: '#00A0E3' }}>Industries</span>
+                  Virat
                 </Typography.Text>
                 <span
                   style={{
                     fontSize: 9.5,
                     fontWeight: 600,
-                    color: 'rgba(255, 255, 255, 0.45)',
+                    color: '#00A0E3',
                     letterSpacing: '0.12em',
                     textTransform: 'uppercase',
                   }}
                 >
-                  Enterprise ERP
+                  Foundry &amp; Engineers
                 </span>
               </div>
             )}
@@ -355,11 +355,11 @@ export const AppLayout: FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <img
                   src={brandMark}
-                  alt="Virat Industries"
+                  alt="Virat Foundry & Engineers"
                   style={{ width: 22, height: 22, objectFit: 'contain' }}
                 />
                 <Typography.Text style={{ fontWeight: 700, fontSize: 14 }}>
-                  Virat <span style={{ color: '#00A0E3' }}>Industries</span>
+                  Virat <span style={{ color: '#00A0E3' }}>Foundry &amp; Engineers</span>
                 </Typography.Text>
               </div>
             )}

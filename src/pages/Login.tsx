@@ -26,7 +26,7 @@ export const Login: FC = () => {
   const handleFinish = (values: LoginPayload) => {
     submitLogin(values, {
       onSuccess: () => {
-        message.success('Authenticated successfully. Welcome back to Virat Industries!')
+        message.success('Authenticated successfully. Welcome back to Virat Foundry & Engineers!')
         navigate('/', { replace: true })
       },
       onError: error => {
@@ -44,7 +44,7 @@ export const Login: FC = () => {
         <div style={{ marginTop: 12, lineHeight: 1.6, color: '#475569' }}>
           <p>
             Employee accounts and permission tokens are managed by your organization&apos;s
-            designated <strong>Virat Industries system administrator</strong>.
+            designated <strong>system administrator</strong>.
           </p>
           <div
             style={{
@@ -85,12 +85,12 @@ export const Login: FC = () => {
         {/* ==================================================================
             PART 1: LEFT BRAND & ENTERPRISE HIGHLIGHTS DECK
             ================================================================== */}
-        <section className="cf-part-brand" aria-label="Virat Industries">
+        <section className="cf-part-brand" aria-label="Virat Foundry & Engineers">
           <div className="cf-brand-top">
             <div className="cf-brand-header-row">
               <div className="cf-left-brand">
-                <img src={brandLogo} alt="Virat Industries" className="cf-left-logo-img" />
-                <span className="cf-left-wordmark">Virat Industries</span>
+                <img src={brandLogo} alt="Virat Foundry & Engineers" className="cf-left-logo-img" />
+                <span className="cf-left-wordmark">Virat Foundry &amp; Engineers</span>
               </div>
               <div className="cf-status-pill">
                 <span className="cf-pulse-green" />
@@ -158,9 +158,9 @@ export const Login: FC = () => {
 
           {/* Mobile Brand Row (only on narrow viewports) */}
           <div className="cf-mobile-brand-row">
-            <img src={brandLogo} alt="Virat Industries" style={{ height: 36 }} />
+            <img src={brandLogo} alt="Virat Foundry & Engineers" style={{ height: 36 }} />
             <span style={{ fontSize: 11, fontWeight: 700, color: '#00A0E3' }}>
-              VIRAT INDUSTRIES
+              VIRAT FOUNDRY &amp; ENGINEERS
             </span>
           </div>
 
@@ -172,7 +172,7 @@ export const Login: FC = () => {
             </div>
 
             <div className="cf-auth-mark-box">
-              <img src={brandLogo} alt="Virat Industries" className="cf-auth-mark-img" />
+              <img src={brandLogo} alt="Virat Foundry & Engineers" className="cf-auth-mark-img" />
             </div>
           </header>
 
@@ -252,7 +252,7 @@ export const Login: FC = () => {
           {/* Card Bottom Footer */}
           <footer className="cf-auth-footer">
             <span>Zero-Trust Enterprise Protocol</span>
-            <span>&copy; {new Date().getFullYear()} Virat Industries</span>
+            <span>&copy; {new Date().getFullYear()} Virat Foundry &amp; Engineers</span>
           </footer>
         </section>
       </main>
