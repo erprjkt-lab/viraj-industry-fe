@@ -98,9 +98,6 @@ for (const root of MASTER_KEY_ROOTS) {
 }
 queryClient.setQueryDefaults(['production', 'processes'], { staleTime: 5 * 60_000 })
 
-// Confirms which backend this build was pointed at (VITE_API_BASE_URL is baked in at build time).
-console.info('[ERP] API base URL:', import.meta.env.VITE_API_BASE_URL)
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
