@@ -10,6 +10,10 @@ describe('formatDateTime', () => {
     expect(formatDateTime('2026-10-15T09:30:00')).toBe('15-10-2026 09:30')
   })
 
+  it('shows date only for a midnight datetime (a DATE row widened to DATETIME)', () => {
+    expect(formatDateTime('2026-10-15 00:00:00')).toBe('15-10-2026')
+  })
+
   it('renders a dash for an empty value', () => {
     expect(formatDateTime(null)).toBe('—')
     expect(formatDateTime(undefined)).toBe('—')

@@ -4,7 +4,16 @@ import type { FC, ReactElement, ReactNode } from 'react'
 import { loadMoreRender } from '../loadMoreRender'
 
 type FieldType =
-  'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'switch' | 'date' | 'time' | 'custom'
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'select'
+  | 'multiselect'
+  | 'switch'
+  | 'date'
+  | 'datetime'
+  | 'time'
+  | 'custom'
 
 interface SelectOption {
   label: string
@@ -106,6 +115,16 @@ export const FormField: FC<FormFieldProps> = ({
         return <Switch disabled={disabled} />
       case 'date':
         return <DatePicker disabled={disabled} style={{ width: '100%' }} />
+      case 'datetime':
+        return (
+          <DatePicker
+            disabled={disabled}
+            style={{ width: '100%' }}
+            showTime={{ format: 'HH:mm' }}
+            format="DD-MM-YYYY HH:mm"
+            needConfirm={false}
+          />
+        )
       case 'time':
         return (
           <TimePicker

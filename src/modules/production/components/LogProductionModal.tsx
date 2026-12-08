@@ -12,7 +12,7 @@ import type { ProcessLog } from '@/types/production'
 import { useCreateProcessLog } from '../hooks/useProcessLogs'
 import type { StepProgress } from '../utils/jobCardProgress'
 import { getErrorMessage } from '@/api/client'
-import { formatDateTime } from '@/utils/date'
+import { DateTimeCell } from '@/components/ui/DateTimeCell'
 import { usePagedLookup } from '@/hooks/usePagedLookup'
 
 export interface LogProductionModalProps {
@@ -110,7 +110,8 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
         processor_employee_id: Number(values.operatorId),
         operator_id: Number(values.operatorId),
         shift_id: Number(values.shiftId),
-        log_date: values.logDate.format('YYYY-MM-DD'),
+        // process_logs.log_date is a DATETIME on ERP-BE — send the time too.
+        log_date: values.logDate.format('YYYY-MM-DD HH:mm:ss'),
         ok_qty: okQty,
         rejected_qty: values.rejectedQty ?? 0,
         bypassed_qty: values.bypassedQty ?? 0,
@@ -142,7 +143,13 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
   const stepLogs = logs.filter(entry => entry.processId === step?.step.processId)
 
   const columns: TableColumnsType<ProcessLog> = [
-    { title: 'Date', dataIndex: 'logDate', key: 'logDate', width: 110, render: formatDateTime },
+    {
+      title: 'Date & Time',
+      dataIndex: 'logDate',
+      key: 'logDate',
+      width: 150,
+      render: (value: string) => <DateTimeCell value={value} />,
+    },
     { title: 'OK', dataIndex: 'okQty', key: 'okQty', width: 70 },
     { title: 'Rejected', dataIndex: 'rejectedQty', key: 'rejectedQty', width: 90 },
     { title: 'Operator', dataIndex: 'operatorName', key: 'operatorName' },
@@ -199,9 +206,9 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
         <Row gutter={16}>
           <Col xs={12} sm={6}>
             <FormField
-              label="Date"
+              label="Date & Time"
               name="logDate"
-              fieldType="date"
+              fieldType="datetime"
               rules={[{ required: true, message: 'Date is required' }]}
             />
           </Col>
