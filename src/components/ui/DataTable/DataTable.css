@@ -9,6 +9,21 @@
   width: 100%;
 }
 
+/* fillHeight: this wrapper sits between the fill-height container and the
+   table, so it has to pass the height down. Left as a plain block it grew to
+   the table's full length, the page scrolled instead of the table body, and
+   the column header scrolled out of view. */
+.erp-data-table-wrapper--fill-height > .erp-desktop-table-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.erp-data-table-wrapper--fill-height .erp-fill-height-table {
+  flex: 1;
+  min-height: 0;
+}
+
 /* Mobile Application Card/List View.
    No media query here on purpose: useIsMobile() already decides which of the
    two views mounts, and only one ever exists in the DOM. A second, CSS-side
