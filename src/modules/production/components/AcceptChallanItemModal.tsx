@@ -61,7 +61,8 @@ export const AcceptChallanItemModal: FC<AcceptChallanItemModalProps> = ({
         process_id: Number(item.processId),
         performed_by_type: 2,
         processor_party_id: Number(challan.destinationPartyId),
-        log_date: values.logDate.format('YYYY-MM-DD'),
+        // process_logs.log_date is a DATETIME on ERP-BE — send the time too.
+        log_date: values.logDate.format('YYYY-MM-DD HH:mm:ss'),
         ok_qty: values.okQty,
         rejected_qty: values.rejectedQty ?? 0,
         inbound_challan_item_id: Number(item.id),
@@ -108,11 +109,11 @@ export const AcceptChallanItemModal: FC<AcceptChallanItemModalProps> = ({
 
       <Form form={form} layout="vertical">
         <Row gutter={16}>
-          <Col xs={12} sm={6}>
+          <Col xs={24} sm={8}>
             <FormField
-              label="Date"
+              label="Date & Time"
               name="logDate"
-              fieldType="date"
+              fieldType="datetime"
               rules={[{ required: true, message: 'Date is required' }]}
             />
           </Col>

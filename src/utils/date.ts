@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
 
-const DATE = 'DD-MM-YYYY'
+export const DATE = 'DD-MM-YYYY'
 const DATE_TIME = 'DD-MM-YYYY HH:mm'
 
 /** Single display format for every date shown in the app.
@@ -14,5 +14,12 @@ export function formatDateTime(value?: string | null): string {
   if (!value) return '—'
   const parsed = dayjs(value)
   if (!parsed.isValid()) return String(value)
-  return parsed.format(/\d{2}:\d{2}/.test(value) ? DATE_TIME : DATE)
+  return parsed.format(hasTimeOfDay(value) ? DATE_TIME : DATE)
+}
+
+/** Whether a date string carries a real time. A column widened from DATE to
+ *  DATETIME (process logs) leaves its old rows at exactly midnight — that is
+ *  "no time recorded", not 00:00. */
+export function hasTimeOfDay(value: string): boolean {
+  return /\d{2}:\d{2}/.test(value) && !/[ T]00:00(:00)?$/.test(value)
 }

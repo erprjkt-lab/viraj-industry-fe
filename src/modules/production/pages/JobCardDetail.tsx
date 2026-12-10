@@ -75,6 +75,7 @@ import {
 import type { StepProgress } from '../utils/jobCardProgress'
 import { computeReworkSummary } from '../utils/reworkProgress'
 import { getErrorMessage } from '@/api/client'
+import { DateTimeCell } from '@/components/ui/DateTimeCell'
 import { formatDateTime } from '@/utils/date'
 
 /** One acceptance, flattened out of the movement it belongs to, so it can be
@@ -579,7 +580,13 @@ export const JobCardDetail: FC = () => {
   ]
 
   const logColumns: TableColumnsType<ProcessLog> = [
-    { title: 'Date', dataIndex: 'logDate', key: 'logDate', width: 110, render: formatDateTime },
+    {
+      title: 'Date & Time',
+      dataIndex: 'logDate',
+      key: 'logDate',
+      width: 150,
+      render: (value: string) => <DateTimeCell value={value} />,
+    },
     { title: 'Process', dataIndex: 'processName', key: 'processName' },
     { title: 'Operator', dataIndex: 'operatorName', key: 'operatorName' },
     { title: 'Shift', dataIndex: 'shiftName', key: 'shiftName', width: 100 },

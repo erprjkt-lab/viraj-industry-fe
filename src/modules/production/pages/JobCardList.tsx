@@ -1,10 +1,16 @@
-import { PlusOutlined } from '@ant-design/icons'
-import { Button, Card, Col, Input, Row, Segmented, Space, Tag } from 'antd'
+import { FileExcelOutlined, FilePdfOutlined, PlusOutlined } from '@ant-design/icons'
+import { App, Button, Card, Col, Input, Row, Segmented, Select, Space, Tag } from 'antd'
 import type { TableColumnsType } from 'antd'
 import type { FC } from 'react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { getErrorMessage } from '@/api/client'
+import { exportJobCards } from '@/api/jobCards'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { usePagedLookup } from '@/hooks/usePagedLookup'
+import { useSearchLookup } from '@/hooks/useSearchLookup'
+import { useCustomers } from '@/modules/masters/hooks/useCustomers'
+import { useFinishedGoods } from '@/modules/masters/hooks/useFinishedGoods'
 import { usePagePermission } from '@/hooks/usePagePermission'
 import { useServerPagination } from '@/hooks/useServerPagination'
 import { DataTable } from '@/components/ui/DataTable'
@@ -118,6 +124,22 @@ export const JobCardList: FC = () => {
     ALL_STATUSES,
   )
   const [search, setSearch] = useState('')
+  const [itemId, setItemId] = useState<string>()
+  const [partyId, setPartyId] = useState<string>()
+
+  // Same pickers as the job card form: finished goods searched on ERP-BE, and
+  // customers paged with "Load more".
+  const itemLookup = useSearchLookup()
+  const {
+    data: finishedGoods = [],
+    meta: finishedGoodsMeta,
+    isFetching: fetchingFinishedGoods,
+  } = useFinishedGoods(1, itemLookup.perPage, false, true, itemLookup.search)
+  const { data: customers, select: customersSelect } = usePagedLookup(useCustomers)
+  const itemOptions = finishedGoods.map(item => ({
+    label: `${item.code} · ${item.name}`,
+    value: item.id,
+  }))
 
   // Status, search (job card no. / item name) and paging all run on ERP-BE, so
   // every job card is reachable — not just the first batch.
@@ -127,17 +149,31 @@ export const JobCardList: FC = () => {
   const [dates, setDates] = useState<DateRangeParams>({})
   const { page, pageSize, paginationProps } = useServerPagination(
     20,
-    `${status}|${term}|${dateRangeKey(dates)}`,
+    `${status}|${term}|${itemId}|${partyId}|${dateRangeKey(dates)}`,
   )
-  const {
-    data: jobCards,
-    meta,
-    isLoading,
-  } = useJobCardPage(
-    { status, search: term || undefined, from_date: dates.fromDate, to_date: dates.toDate },
-    page,
-    pageSize,
-  )
+  const filters = {
+    status,
+    search: term || undefined,
+    item_id: itemId ? Number(itemId) : undefined,
+    party_id: partyId ? Number(partyId) : undefined,
+    from_date: dates.fromDate,
+    to_date: dates.toDate,
+  }
+  const { data: jobCards, meta, isLoading } = useJobCardPage(filters, page, pageSize)
+
+  // Exports what the list is filtered to right now, every page of it.
+  const { message } = App.useApp()
+  const [exporting, setExporting] = useState<'excel' | 'pdf'>()
+  const handleExport = async (format: 'excel' | 'pdf') => {
+    setExporting(format)
+    try {
+      await exportJobCards(format, filters)
+    } catch (error) {
+      message.error(getErrorMessage(error, 'Export failed.'))
+    } finally {
+      setExporting(undefined)
+    }
+  }
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -146,20 +182,64 @@ export const JobCardList: FC = () => {
         subtitle={`${meta?.total ?? jobCards.length} job cards`}
         breadcrumbs={[{ label: 'Production' }, { label: 'Work Order (Jobcard)' }]}
         actions={
-          canWrite ? (
+          <Space>
             <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => navigate('/production/work-orders/new')}
+              icon={<FileExcelOutlined />}
+              loading={exporting === 'excel'}
+              disabled={!!exporting}
+              onClick={() => handleExport('excel')}
             >
-              Add Job Card
+              Export Excel
             </Button>
-          ) : undefined
+            <Button
+              icon={<FilePdfOutlined />}
+              loading={exporting === 'pdf'}
+              disabled={!!exporting}
+              onClick={() => handleExport('pdf')}
+            >
+              Export PDF
+            </Button>
+            {canWrite && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => navigate('/production/work-orders/new')}
+              >
+                Add Job Card
+              </Button>
+            )}
+          </Space>
         }
       >
         <Row gutter={[12, 12]} align="middle">
           <Col xs={24} sm={12} md={7}>
             <DateRangeFilter value={dates} onChange={setDates} />
+          </Col>
+          <Col xs={24} sm={12} md={8}>
+            <Select
+              allowClear
+              showSearch
+              placeholder="All items"
+              style={{ width: '100%' }}
+              value={itemId}
+              onChange={setItemId}
+              filterOption={false}
+              {...itemLookup.select(itemOptions, finishedGoodsMeta?.total, fetchingFinishedGoods)}
+              options={itemOptions}
+            />
+          </Col>
+          <Col xs={24} sm={12} md={9}>
+            <Select
+              allowClear
+              showSearch
+              placeholder="All customers / parties"
+              style={{ width: '100%' }}
+              value={partyId}
+              onChange={setPartyId}
+              filterOption={false}
+              {...customersSelect}
+              options={(customers ?? []).map(c => ({ label: c.name, value: c.id }))}
+            />
           </Col>
           <Col xs={24} md={8}>
             <Input.Search
@@ -176,12 +256,14 @@ export const JobCardList: FC = () => {
                 onChange={value => setStatusFilter(value as JobCardStatus | typeof ALL_STATUSES)}
                 options={STATUS_OPTIONS}
               />
-              {(statusFilter !== ALL_STATUSES || search) && (
+              {(statusFilter !== ALL_STATUSES || search || itemId || partyId) && (
                 <Button
                   type="link"
                   onClick={() => {
                     setStatusFilter(ALL_STATUSES)
                     setSearch('')
+                    setItemId(undefined)
+                    setPartyId(undefined)
                   }}
                 >
                   Clear filters
