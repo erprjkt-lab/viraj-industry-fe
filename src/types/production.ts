@@ -323,6 +323,13 @@ export interface FurnaceHeatReadings {
 }
 
 /** The sheet header, shared by every heat of one date + furnace. */
+export interface FurnaceHeatCount {
+  lifetimeTotal: number
+  heatsSinceMaintenance: number
+  /** Null when the machine has never had a completed maintenance. */
+  lastMaintenanceAt: string | null
+}
+
 export interface FurnaceSheetHeader {
   logDate: string
   furnaceId: string

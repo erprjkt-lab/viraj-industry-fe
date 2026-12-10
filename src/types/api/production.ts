@@ -583,6 +583,15 @@ export interface ApiFurnaceLog {
   items?: ApiFurnaceLogItem[]
 }
 
+/** ERP-BE FurnaceLogService::getHeatCount — heats counted live from the
+ *  furnace log rows; "since" runs from the machine's last completed maintenance. */
+export interface ApiFurnaceHeatCount {
+  furnace_id: number
+  lifetime_total: number
+  last_maintenance_completed_at: string | null
+  heats_since_maintenance: number
+}
+
 export type FurnaceLogItemPayload = Partial<Omit<ApiFurnaceLogItem, 'furnace_log_id' | 'item_name'>>
 
 export interface FurnaceLogPayload {

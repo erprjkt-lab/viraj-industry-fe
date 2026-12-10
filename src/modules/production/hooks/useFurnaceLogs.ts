@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   createFurnaceLog,
   deleteFurnaceLogItem,
+  getFurnaceHeatCount,
   listFurnaceLogs,
   updateFurnaceLog,
 } from '@/api/furnaceLogs'
@@ -11,7 +12,12 @@ import type {
   FurnaceLogItemPayload,
   FurnaceLogPayload,
 } from '@/types/api/production'
-import type { FurnaceHeat, FurnaceHeatReadings, FurnaceSheetHeader } from '@/types/production'
+import type {
+  FurnaceHeat,
+  FurnaceHeatCount,
+  FurnaceHeatReadings,
+  FurnaceSheetHeader,
+} from '@/types/production'
 
 const num = (value: string | null) => (value == null ? undefined : Number(value))
 const str = (value: number | string | null | undefined) =>
@@ -175,6 +181,21 @@ export function useFurnaceHeats(params: FurnaceLogListParams) {
     meta: query.data?.meta,
     isLoading: query.isLoading,
   }
+}
+
+/** Heats one machine has run on the furnace log — lifetime, and since its last
+ *  completed maintenance. Under ['furnace-logs'] so a heat save refreshes it. */
+export function useFurnaceHeatCount(machineId: string | undefined) {
+  return useQuery({
+    queryKey: ['furnace-logs', 'heat-count', machineId],
+    queryFn: () => getFurnaceHeatCount(machineId as string),
+    enabled: !!machineId,
+    select: ({ data }): FurnaceHeatCount => ({
+      lifetimeTotal: data.lifetime_total,
+      heatsSinceMaintenance: data.heats_since_maintenance,
+      lastMaintenanceAt: data.last_maintenance_completed_at,
+    }),
+  })
 }
 
 export function useSaveFurnaceHeat() {

@@ -1,4 +1,4 @@
-import { App, DatePicker, Form, Input, InputNumber, Select } from 'antd'
+import { Alert, App, DatePicker, Form, Input, InputNumber, Select } from 'antd'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import type { FC } from 'react'
@@ -9,7 +9,9 @@ import { deferMount } from '@/components/ui/deferMount'
 import { savedLabels, usePagedLookup } from '@/hooks/usePagedLookup'
 import { useEmployees } from '@/modules/hr/hooks/useEmployees'
 import { useMachines } from '@/modules/masters/hooks/useMachines'
+import { useFurnaceHeatCount } from '@/modules/production/hooks/useFurnaceLogs'
 import type { MaintenanceLog } from '@/types/maintenance'
+import { formatDateTime } from '@/utils/date'
 import { useReportBreakdown, useUpdateMaintenanceLog } from '../hooks/useMaintenance'
 import { searchFilter } from './searchFilter'
 
@@ -40,6 +42,11 @@ const BreakdownDrawerInner: FC<BreakdownDrawerProps> = ({ open, log, onClose }) 
   const { data: employees, select: employeesSelect } = usePagedLookup(useEmployees, {
     saved: savedLabels([[log?.performedBy, log?.performedByName]]),
   })
+  // Heats this machine has run on the furnace log, so whoever logs the
+  // breakdown sees how hard the furnace has worked since its last service.
+  // Machines that never appear on the furnace log have no heats — nothing shown.
+  const machineId = Form.useWatch('machineId', form)
+  const { data: heatCount } = useFurnaceHeatCount(machineId)
 
   useEffect(() => {
     if (!open) return
@@ -116,6 +123,17 @@ const BreakdownDrawerInner: FC<BreakdownDrawerProps> = ({ open, log, onClose }) 
             filterOption={searchFilter}
           />
         </Form.Item>
+        {!!heatCount?.lifetimeTotal && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message={`Heats since last maintenance: ${heatCount.heatsSinceMaintenance}`}
+            description={`Last maintenance: ${
+              heatCount.lastMaintenanceAt ? formatDateTime(heatCount.lastMaintenanceAt) : 'Never'
+            } · Lifetime heats: ${heatCount.lifetimeTotal}`}
+          />
+        )}
         <Form.Item
           label="Date & Time of Breakdown"
           name="reportedAt"
