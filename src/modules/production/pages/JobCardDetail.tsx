@@ -8,7 +8,6 @@ import {
   SendOutlined,
 } from '@ant-design/icons'
 import {
-  Alert,
   App,
   Button,
   Card,
@@ -410,7 +409,7 @@ export const JobCardDetail: FC = () => {
       width: 190,
       render: (_, record) => {
         const canAccept = record.unacceptedQty > 0
-        const canLog = record.pendingQty > 0 && (!record.isFirst || hasMaterial)
+        const canLog = record.pendingQty > 0
         // The last step has no next process to move to — its OK qty settles by
         // being received into store, which is the same "send it onward" slot.
         const canMove = record.readyToMoveQty > 0
@@ -838,16 +837,6 @@ export const JobCardDetail: FC = () => {
         </div>
       </Card>
 
-      {!issuesLoading && !hasMaterial && !isClosed && (
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="Material not issued yet"
-          description="Issue material for this job card from Inventory → Issue Material before the first process can be logged."
-        />
-      )}
-
       <Card style={{ marginBottom: 16 }} styles={{ body: { paddingTop: 8 } }}>
         <Tabs
           items={[
@@ -1095,7 +1084,6 @@ export const JobCardDetail: FC = () => {
               logs={activeBatch ? logs.filter(log => log.isRework) : firstPassLogs}
               nextProcessName={nextStep?.step.processName}
               outputLocationName={jobCard.outputLocationName}
-              hasMaterialIssued={hasMaterial}
               isRework={isReworkAction}
               reworkReviewId={activeReworkReviewId}
             />

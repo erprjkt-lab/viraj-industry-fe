@@ -23,7 +23,6 @@ export interface LogProductionModalProps {
   logs: ProcessLog[]
   nextProcessName?: string
   outputLocationName?: string
-  hasMaterialIssued: boolean
   /** Set when logging a redo: tags the log as this approved Rework review's qty. */
   /** True when logging the redo rather than the first pass. ERP-BE keys the
    *  whole rework behaviour off this; the review id below is a label only. */
@@ -52,7 +51,6 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
   logs,
   nextProcessName,
   outputLocationName,
-  hasMaterialIssued,
   isRework = false,
   reworkReviewId,
 }) => {
@@ -71,7 +69,6 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
   const okQty = Math.max(productionQty - rejectedQty - bypassedQty, 0)
   const overPending = productionQty > pendingQty
   const overSplit = rejectedQty + bypassedQty > productionQty
-  const blockedOnMaterial = Boolean(step?.isFirst) && !hasMaterialIssued
 
   useEffect(() => {
     if (open) {
@@ -80,6 +77,15 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, step?.step.processId])
+
+  // Default to the first shift in the list (e.g. General); the user can still
+  // change it. Its own effect, since the shift list can arrive after opening.
+  const firstShiftId = shifts[0]?.id
+  useEffect(() => {
+    if (open && firstShiftId && !form.getFieldValue('shiftId')) {
+      form.setFieldsValue({ shiftId: firstShiftId })
+    }
+  }, [open, firstShiftId, form, step?.step.processId])
 
   // `keepOpen` is "Save & log next": an operator entering a shift's logs keeps
   // the date, shift and operator and only re-types the quantities.
@@ -170,15 +176,11 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
       onOk={() => handleOk()}
       okText="Save"
       confirmLoading={isPending}
-      okButtonProps={{ disabled: blockedOnMaterial || pendingQty <= 0 }}
+      okButtonProps={{ disabled: pendingQty <= 0 }}
       footer={(_, { OkBtn, CancelBtn }) => (
         <>
           <CancelBtn />
-          <Button
-            loading={isPending}
-            disabled={blockedOnMaterial || pendingQty <= 0}
-            onClick={() => handleOk(true)}
-          >
+          <Button loading={isPending} disabled={pendingQty <= 0} onClick={() => handleOk(true)}>
             Save &amp; log next
           </Button>
           <OkBtn />
@@ -186,16 +188,6 @@ export const LogProductionModal: FC<LogProductionModalProps> = ({
       )}
       width={880}
     >
-      {blockedOnMaterial && (
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="Issue material first"
-          description="The first process cannot be logged until material has been issued for this job card."
-        />
-      )}
-
       <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 16 }}>
         This logs work done in-house. Sending this process to a vendor instead? Use the{' '}
         <strong>Outsource</strong> action on this process, then accept it back from Production →
