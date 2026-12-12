@@ -191,10 +191,18 @@ export const SalesInvoiceDetail: FC = () => {
               <Descriptions.Item label="State Code">
                 {invoice.partyStateCode || '—'}
               </Descriptions.Item>
+              <Descriptions.Item label="Vehicle No">{invoice.vehicleNo || '—'}</Descriptions.Item>
+              <Descriptions.Item label="Transport Mode">
+                {invoice.transportMode || '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="E-Way Bill No">
+                {invoice.ewayBillNo || '—'}
+              </Descriptions.Item>
               <Descriptions.Item label="Taxable Amount">
                 {money(invoice.taxableAmount)}
               </Descriptions.Item>
               <Descriptions.Item label="Tax Amount">{money(invoice.taxAmount)}</Descriptions.Item>
+              <Descriptions.Item label="Round Off">{money(invoice.roundOff)}</Descriptions.Item>
               <Descriptions.Item label="Net Amount">{money(invoice.netAmount)}</Descriptions.Item>
               <Descriptions.Item label="Remarks" span="filled">
                 {invoice.remarks || '—'}

@@ -306,6 +306,7 @@ export interface FurnaceHeatReadings {
   heatCode?: string
   meltingScrapPct?: number
   meltingFoundryReturnPct?: number
+  meltingMsKg?: number
   meltingC?: number
   meltingSi?: number
   meltingMn?: number

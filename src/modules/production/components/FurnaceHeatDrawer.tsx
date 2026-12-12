@@ -1,9 +1,22 @@
-import { App, Col, DatePicker, Form, Input, InputNumber, Row, Select, TimePicker } from 'antd'
+import {
+  Alert,
+  App,
+  Col,
+  DatePicker,
+  Form,
+  Input,
+  InputNumber,
+  Row,
+  Select,
+  TimePicker,
+} from 'antd'
+import type { TableColumnsType } from 'antd'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import type { FC } from 'react'
 import { useEffect } from 'react'
 import { getErrorMessage } from '@/api/client'
+import { DataTable } from '@/components/ui/DataTable'
 import { FormDrawer } from '@/components/ui/FormDrawer'
 import { FormSection } from '@/components/ui/FormSection'
 import { deferMount } from '@/components/ui/deferMount'
@@ -13,7 +26,7 @@ import { useFinishedGoodLookup } from '@/modules/masters/hooks/useFinishedGoods'
 import { useMachines } from '@/modules/masters/hooks/useMachines'
 import { useMaterialGrades } from '@/modules/masters/hooks/useMaterialGrades'
 import type { FurnaceHeat, FurnaceHeatReadings } from '@/types/production'
-import { timeGap, useSaveFurnaceHeat } from '../hooks/useFurnaceLogs'
+import { timeGap, usePouringStatus, useSaveFurnaceHeat } from '../hooks/useFurnaceLogs'
 
 const TIME_FORMAT = 'HH:mm'
 type TimeField = 'loadingTime' | 'heatingTime' | 'pouringTime'
@@ -57,6 +70,15 @@ const Num: FC<{ name: keyof FurnaceHeatReadings; label: string; step?: number }>
   </Col>
 )
 
+type PouringRow = NonNullable<ReturnType<typeof usePouringStatus>['data']>[number]
+
+const POURING_COLUMNS: TableColumnsType<PouringRow> = [
+  { title: 'Job Card', dataIndex: 'jobCardNo', key: 'jobCardNo' },
+  { title: 'Total', dataIndex: 'totalQty', key: 'totalQty', align: 'right' },
+  { title: 'Already Poured', dataIndex: 'pouredQty', key: 'pouredQty', align: 'right' },
+  { title: 'Pending', dataIndex: 'pendingQty', key: 'pendingQty', align: 'right' },
+]
+
 export interface FurnaceHeatDrawerProps {
   open: boolean
   /** The heat being edited; omit to add a new one. */
@@ -85,6 +107,9 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
   const { data: items, select: itemsSelect } = usePagedLookup(useFinishedGoodLookup, {
     saved: savedLabels([[heat?.itemId, heat?.itemName]]),
   })
+
+  const itemId = Form.useWatch('itemId', form)
+  const { data: pouringStatus } = usePouringStatus(itemId)
 
   const loading = Form.useWatch('loadingTime', form)?.format(TIME_FORMAT)
   const heating = Form.useWatch('heatingTime', form)?.format(TIME_FORMAT)
@@ -240,6 +265,7 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
           <Row gutter={16}>
             <Num name="meltingScrapPct" label="Scrap" />
             <Num name="meltingFoundryReturnPct" label="Foundry Return" />
+            <Num name="meltingMsKg" label="MS (kg)" />
             <Num name="meltingC" label="C" />
             <Num name="meltingSi" label="Si" />
             <Num name="meltingMn" label="Mn" />
@@ -257,6 +283,26 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
         </FormSection>
 
         <FormSection title="Moulding & Timings">
+          {itemId &&
+            pouringStatus &&
+            (pouringStatus.length ? (
+              <DataTable
+                title={() => 'Pending at Pouring for this item'}
+                columns={POURING_COLUMNS}
+                dataSource={pouringStatus}
+                rowKey="jobCardId"
+                pagination={false}
+                size="small"
+                style={{ marginBottom: 16 }}
+              />
+            ) : (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+                message="No in-progress job card has qty pending at Pouring for this item"
+              />
+            ))}
           <Row gutter={16}>
             <Col xs={24} sm={12}>
               <Form.Item label="Mould Box Nos." name="mouldBoxNos">

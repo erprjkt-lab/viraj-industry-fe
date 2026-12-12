@@ -276,9 +276,13 @@ export interface SalesInvoice {
   partyStateCode: string | null
   gstin: string | null
   gstType: string | null
+  vehicleNo: string | null
+  transportMode: string | null
+  ewayBillNo: string | null
   invoiceDate: string
   taxableAmount: number
   taxAmount: number
+  roundOff: number
   netAmount: number
   status: SalesInvoiceStatus
   remarks: string | null

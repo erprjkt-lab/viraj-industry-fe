@@ -1,6 +1,11 @@
 import { apiRequest } from '@/api/client'
 import type { ApiEnvelope, PaginatedEnvelope } from '@/types/api'
-import type { ApiFurnaceHeatCount, ApiFurnaceLog, FurnaceLogPayload } from '@/types/api/production'
+import type {
+  ApiFurnaceHeatCount,
+  ApiFurnaceLog,
+  ApiPouringStatus,
+  FurnaceLogPayload,
+} from '@/types/api/production'
 
 export interface FurnaceLogListParams {
   page?: number
@@ -32,6 +37,12 @@ export function getFurnaceHeatCount(
   furnaceId: number | string,
 ): Promise<ApiEnvelope<ApiFurnaceHeatCount>> {
   return apiRequest('/api/v1/furnace-logs/heat-count', { query: { furnace_id: furnaceId } })
+}
+
+export function getPouringStatus(
+  itemId: number | string,
+): Promise<ApiEnvelope<ApiPouringStatus[]>> {
+  return apiRequest('/api/v1/furnace-logs/pouring-status', { query: { item_id: itemId } })
 }
 
 export function createFurnaceLog(payload: FurnaceLogPayload): Promise<ApiEnvelope<ApiFurnaceLog>> {
