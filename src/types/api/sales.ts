@@ -421,9 +421,14 @@ export interface ApiSalesInvoice {
   party_state_code: string | null
   gstin: string | null
   gst_type: string | null
+  vehicle_no?: string | null
+  transport_mode?: string | null
+  eway_bill_no?: string | null
   invoice_date: string | null
   taxable_amount: number | string | null
   tax_amount: number | string | null
+  /** Added to the line totals to give net_amount (may be negative). */
+  round_off?: number | string | null
   net_amount: number | string | null
   status: string
   remarks: string | null
@@ -442,6 +447,10 @@ export interface SalesInvoiceFromChallanItemPayload {
 
 export interface SalesInvoiceFromChallanPayload {
   invoice_date?: string | null
+  vehicle_no?: string | null
+  transport_mode?: string | null
+  eway_bill_no?: string | null
+  round_off?: number | null
   remarks?: string | null
   items: SalesInvoiceFromChallanItemPayload[]
 }
@@ -471,6 +480,10 @@ export interface SalesInvoicePayload {
   party_state_code?: string | null
   gstin?: string | null
   gst_type?: string | null
+  vehicle_no?: string | null
+  transport_mode?: string | null
+  eway_bill_no?: string | null
+  round_off?: number | null
   invoice_date: string
   remarks?: string | null
   items: SalesInvoiceItemPayload[]

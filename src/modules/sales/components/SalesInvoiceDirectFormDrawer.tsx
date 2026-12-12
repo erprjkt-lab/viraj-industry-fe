@@ -26,6 +26,8 @@ import { useProcurementItems } from '@/modules/procurement/hooks/useProcurementI
 import type { SalesInvoiceItemPayload, SalesInvoiceItemStockPayload } from '@/types/api/sales'
 import { useSalesCustomers } from '../hooks/useSalesCustomers'
 import { useCreateSalesInvoice } from '../hooks/useSalesInvoices'
+import { InvoiceTransportFields, toTransportPayload } from './InvoiceTransportFields'
+import type { InvoiceTransportValues } from './InvoiceTransportFields'
 import { deferMount } from '@/components/ui/deferMount'
 import { usePagedLookup } from '@/hooks/usePagedLookup'
 
@@ -49,7 +51,7 @@ interface InvoiceLine {
   qtyByLot: Record<string, number>
 }
 
-interface HeaderValues {
+interface HeaderValues extends InvoiceTransportValues {
   partyId: string
   invoiceDate: dayjs.Dayjs
   gstin?: string
@@ -163,6 +165,7 @@ const SalesInvoiceDirectFormDrawerInner: FC<SalesInvoiceDirectFormDrawerProps> =
         party_id: Number(header.partyId),
         party_state_code: header.partyStateCode || null,
         gstin: header.gstin || null,
+        ...toTransportPayload(header),
         invoice_date: header.invoiceDate.format('YYYY-MM-DD'),
         remarks: header.remarks || null,
         items: itemPayloads,
@@ -226,6 +229,7 @@ const SalesInvoiceDirectFormDrawerInner: FC<SalesInvoiceDirectFormDrawerProps> =
               </Form.Item>
             </Col>
           </Row>
+          <InvoiceTransportFields />
           <Form.Item label="Remarks" name="remarks">
             <Input.TextArea rows={2} />
           </Form.Item>

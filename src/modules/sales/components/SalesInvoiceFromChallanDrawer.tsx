@@ -11,10 +11,12 @@ import type { SalesInvoiceFromChallanItemPayload } from '@/types/api/sales'
 import type { DeliveryChallanItemRow } from '@/types/sales'
 import { useDeliveryChallanItems } from '../hooks/useDeliveryChallans'
 import { useCreateSalesInvoiceFromChallan } from '../hooks/useSalesInvoices'
+import { InvoiceTransportFields, toTransportPayload } from './InvoiceTransportFields'
+import type { InvoiceTransportValues } from './InvoiceTransportFields'
 import { formatDateTime } from '@/utils/date'
 import { deferMount } from '@/components/ui/deferMount'
 
-interface HeaderValues {
+interface HeaderValues extends InvoiceTransportValues {
   invoiceDate: dayjs.Dayjs
   remarks?: string
 }
@@ -95,6 +97,7 @@ const SalesInvoiceFromChallanDrawerInner: FC<SalesInvoiceFromChallanDrawerProps>
 
     try {
       await createInvoice({
+        ...toTransportPayload(header),
         invoice_date: header.invoiceDate.format('YYYY-MM-DD'),
         remarks: header.remarks || null,
         items,
@@ -208,6 +211,7 @@ const SalesInvoiceFromChallanDrawerInner: FC<SalesInvoiceFromChallanDrawerProps>
               />
             </Form.Item>
           </div>
+          <InvoiceTransportFields />
           <Form.Item label="Remarks" name="remarks">
             <Input.TextArea rows={2} />
           </Form.Item>
