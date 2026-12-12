@@ -3,6 +3,7 @@ import {
   createFurnaceLog,
   deleteFurnaceLogItem,
   getFurnaceHeatCount,
+  getPouringStatus,
   listFurnaceLogs,
   updateFurnaceLog,
 } from '@/api/furnaceLogs'
@@ -64,6 +65,7 @@ export function toFurnaceHeats(log: ApiFurnaceLog): FurnaceHeat[] {
     heatCode: item.heat_code ?? undefined,
     meltingScrapPct: num(item.melting_scrap_pct),
     meltingFoundryReturnPct: num(item.melting_foundry_return_pct),
+    meltingMsKg: num(item.melting_ms_kg ?? null),
     meltingC: num(item.melting_c),
     meltingSi: num(item.melting_si),
     meltingMn: num(item.melting_mn),
@@ -88,6 +90,7 @@ function toItemPayload(row: FurnaceHeatReadings): FurnaceLogItemPayload {
     melting_scrap_pct: row.meltingScrapPct != null ? String(row.meltingScrapPct) : null,
     melting_foundry_return_pct:
       row.meltingFoundryReturnPct != null ? String(row.meltingFoundryReturnPct) : null,
+    melting_ms_kg: row.meltingMsKg != null ? String(row.meltingMsKg) : null,
     melting_c: row.meltingC != null ? String(row.meltingC) : null,
     melting_si: row.meltingSi != null ? String(row.meltingSi) : null,
     melting_mn: row.meltingMn != null ? String(row.meltingMn) : null,
@@ -212,5 +215,22 @@ export function useDeleteFurnaceHeat() {
   return useMutation({
     mutationFn: (heat: FurnaceHeat) => deleteFurnaceLogItem(Number(heat.logId), Number(heat.id)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['furnace-logs'] }),
+  })
+}
+
+/** Job cards for this item with qty still to pour — shown while logging a heat. */
+export function usePouringStatus(itemId: string | undefined) {
+  return useQuery({
+    queryKey: ['furnace-logs', 'pouring-status', itemId],
+    queryFn: () => getPouringStatus(itemId as string),
+    enabled: !!itemId,
+    select: ({ data }) =>
+      data.map(row => ({
+        jobCardId: String(row.job_card_id),
+        jobCardNo: row.job_card_no,
+        totalQty: Number(row.total_qty),
+        pouredQty: Number(row.poured_qty),
+        pendingQty: Number(row.pending_qty),
+      })),
   })
 }

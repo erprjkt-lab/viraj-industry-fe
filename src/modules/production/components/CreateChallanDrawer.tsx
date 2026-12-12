@@ -26,6 +26,8 @@ export interface CreateChallanDrawerProps {
 interface ChallanFormValues {
   challanDate: { format: (fmt: string) => string }
   destinationPartyId: string
+  vehicleNo?: string
+  transportMode?: string
 }
 
 const CreateChallanDrawerInner: FC<CreateChallanDrawerProps> = ({
@@ -42,6 +44,7 @@ const CreateChallanDrawerInner: FC<CreateChallanDrawerProps> = ({
 
   const [dispatchQty, setDispatchQty] = useState<Record<string, number>>({})
   const [rate, setRate] = useState<Record<string, number | undefined>>({})
+  const [weight, setWeight] = useState<Record<string, number | undefined>>({})
 
   useEffect(() => {
     if (open) {
@@ -62,6 +65,7 @@ const CreateChallanDrawerInner: FC<CreateChallanDrawerProps> = ({
     const seeded = requests.find(request => request.id === seedRequestId)
     setDispatchQty(seeded ? { [seeded.id]: seeded.pendingQty } : {})
     setRate({})
+    setWeight({})
   }
   if (!open && trackedSeed !== undefined) {
     setTrackedSeed(undefined)
@@ -71,6 +75,7 @@ const CreateChallanDrawerInner: FC<CreateChallanDrawerProps> = ({
     .map(request => ({
       challan_request_id: Number(request.id),
       dispatched_qty: dispatchQty[request.id] ?? 0,
+      weight: weight[request.id] ?? null,
       rate: rate[request.id] ?? null,
     }))
     .filter(item => item.dispatched_qty > 0)
@@ -92,6 +97,8 @@ const CreateChallanDrawerInner: FC<CreateChallanDrawerProps> = ({
       const result = await createChallan({
         challan_date: values.challanDate.format('YYYY-MM-DD'),
         destination_party_id: Number(values.destinationPartyId),
+        vehicle_no: values.vehicleNo || null,
+        transport_mode: values.transportMode || null,
         items,
       })
       message.success(`Challan ${result.data.challan_number} created`)
@@ -117,6 +124,21 @@ const CreateChallanDrawerInner: FC<CreateChallanDrawerProps> = ({
           value={dispatchQty[r.id]}
           style={{ width: '100%' }}
           onChange={value => setDispatchQty(prev => ({ ...prev, [r.id]: value ?? 0 }))}
+        />
+      ),
+    },
+    {
+      title: 'Weight (kg)',
+      key: 'weight',
+      width: 110,
+      render: (_, r) => (
+        <InputNumber
+          size="small"
+          min={0}
+          placeholder="Optional"
+          value={weight[r.id]}
+          style={{ width: '100%' }}
+          onChange={value => setWeight(prev => ({ ...prev, [r.id]: value ?? undefined }))}
         />
       ),
     },
@@ -168,6 +190,12 @@ const CreateChallanDrawerInner: FC<CreateChallanDrawerProps> = ({
               options={vendors.map(vendor => ({ label: vendor.name, value: vendor.id }))}
               rules={[{ required: true, message: 'Vendor is required' }]}
             />
+          </Col>
+          <Col xs={24} sm={12}>
+            <FormField label="Vehicle No" name="vehicleNo" rules={[{ max: 20 }]} />
+          </Col>
+          <Col xs={24} sm={12}>
+            <FormField label="Transport Mode" name="transportMode" rules={[{ max: 50 }]} />
           </Col>
         </Row>
       </Form>

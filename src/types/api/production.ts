@@ -398,6 +398,7 @@ export interface ApiJobCardChallanItem {
   /** Qty the vendor sent back rejected; counts as "back" (ERP-BE 1ef8bc3). */
   rejected_qty?: number | string | null
   outstanding_qty: number
+  weight?: number | string | null
   rate: number | string | null
   amount: number | string | null
 }
@@ -408,6 +409,8 @@ export interface ApiJobCardChallan {
   challan_date: string | null
   destination_party_id: number
   destination_party_name: string | null
+  vehicle_no?: string | null
+  transport_mode?: string | null
   status: number
   items?: ApiJobCardChallanItem[]
 }
@@ -415,12 +418,15 @@ export interface ApiJobCardChallan {
 export interface CreateChallanItemInput {
   challan_request_id: number
   dispatched_qty: number
+  weight?: number | null
   rate?: number | null
 }
 
 export interface CreateChallanPayload {
   challan_date?: string | null
   destination_party_id: number
+  vehicle_no?: string | null
+  transport_mode?: string | null
   items: CreateChallanItemInput[]
 }
 
@@ -551,6 +557,7 @@ export interface ApiFurnaceLogItem {
   heat_code: string | null
   melting_scrap_pct: string | null
   melting_foundry_return_pct: string | null
+  melting_ms_kg?: string | null
   melting_c: string | null
   melting_si: string | null
   melting_mn: string | null
@@ -590,6 +597,16 @@ export interface ApiFurnaceHeatCount {
   lifetime_total: number
   last_maintenance_completed_at: string | null
   heats_since_maintenance: number
+}
+
+/** ERP-BE FurnaceLogService::getPouringStatus — one row per in-progress job card
+ *  for the item that still has regular qty waiting at its "Pouring" step. */
+export interface ApiPouringStatus {
+  job_card_id: number
+  job_card_no: string
+  total_qty: number
+  poured_qty: number
+  pending_qty: number
 }
 
 export type FurnaceLogItemPayload = Partial<Omit<ApiFurnaceLogItem, 'furnace_log_id' | 'item_name'>>

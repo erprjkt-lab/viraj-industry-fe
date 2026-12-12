@@ -44,6 +44,7 @@ const COLUMNS: TableColumnsType<FurnaceHeat> = [
     children: [
       reading('Scrap', 'meltingScrapPct'),
       reading('Foundry Return', 'meltingFoundryReturnPct', 90),
+      reading('MS (kg)', 'meltingMsKg', 80),
       reading('C', 'meltingC'),
       reading('Si', 'meltingSi'),
       reading('Mn', 'meltingMn'),
