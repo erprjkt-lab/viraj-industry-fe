@@ -146,6 +146,9 @@ const ItemProcessRouteForm = lazy(() =>
 const LabourCostList = lazy(() => loadProduction().then(m => ({ default: m.LabourCostList })))
 const ItemCostingList = lazy(() => loadProduction().then(m => ({ default: m.ItemCostingList })))
 const FurnaceLogList = lazy(() => loadProduction().then(m => ({ default: m.FurnaceLogList })))
+const SalesOrderStatusList = lazy(() =>
+  loadProduction().then(m => ({ default: m.SalesOrderStatusList })),
+)
 const JobCardDetail = lazy(() => loadProduction().then(m => ({ default: m.JobCardDetail })))
 const JobCardForm = lazy(() => loadProduction().then(m => ({ default: m.JobCardForm })))
 const JobCardList = lazy(() => loadProduction().then(m => ({ default: m.JobCardList })))
@@ -241,6 +244,7 @@ const IMPLEMENTED_PATHS = new Set([
   '/production/rejection-review',
   '/production/entries',
   '/production/furnace-logs',
+  '/production/sales-order-status',
   '/production/labour-cost-per-kg',
   '/production/item-costing',
   '/maintenance/schedules',
@@ -425,6 +429,7 @@ function App() {
                 />
                 <Route path="/production/rejection-reasons" element={<RejectionReasonList />} />
                 <Route path="/production/furnace-logs" element={<FurnaceLogList />} />
+                <Route path="/production/sales-order-status" element={<SalesOrderStatusList />} />
                 <Route path="/production/labour-cost-per-kg" element={<LabourCostList />} />
                 <Route path="/production/item-costing" element={<ItemCostingList />} />
 

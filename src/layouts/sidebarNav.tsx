@@ -103,6 +103,9 @@ export const MODULE_PAGES: Record<string, { path: string; label: string }[]> = {
   locations: [{ path: '/inventory/locations', label: 'Store Locations' }],
 
   'job-cards': [{ path: '/production/work-orders', label: 'Work Orders (Job Cards)' }],
+  'sales-order-production-status': [
+    { path: '/production/sales-order-status', label: 'Sales Order Status' },
+  ],
   'job-card-challans': [{ path: '/production/outsource', label: 'Outsource' }],
   rejections: [
     { path: '/production/rejection-review', label: 'Rejection Review' },

@@ -217,6 +217,18 @@ export interface SalesOrderItemRow {
   committedDate?: string
 }
 
+/** A sales order line with how far its linked job cards have got. */
+export interface SalesOrderProductionRow extends SalesOrderItemRow {
+  /** Put on job cards. */
+  jobCardQty: number
+  /** Ordered but not on any job card yet. */
+  notStartedQty: number
+  /** Finished and received into store. */
+  producedQty: number
+  /** Ordered minus produced. */
+  pendingQty: number
+}
+
 export interface DeliveryChallanItemRow {
   id: ID
   deliveryChallanId: ID
