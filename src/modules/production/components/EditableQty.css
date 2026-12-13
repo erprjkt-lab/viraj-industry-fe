@@ -1,0 +1,18 @@
+/* Pencil appears on hover; touch screens have no hover, so it always shows there. */
+.erp-editable-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.erp-editable-qty__btn {
+  visibility: hidden;
+}
+.erp-editable-qty:hover .erp-editable-qty__btn,
+.erp-editable-qty__btn:focus-visible {
+  visibility: visible;
+}
+@media (hover: none) {
+  .erp-editable-qty__btn {
+    visibility: visible;
+  }
+}

@@ -176,6 +176,14 @@ export interface Challan {
   items: ChallanItem[]
 }
 
+export interface JobCardQtyRevision {
+  id: string
+  oldQty: number
+  newQty: number
+  reason: string
+  revisedAt: string | null
+}
+
 export interface JobCard {
   id: string
   jobCardNumber: string

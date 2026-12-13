@@ -1,6 +1,12 @@
 import { apiRequest, downloadFile } from '@/api/client'
 import type { ApiEnvelope, PaginatedEnvelope } from '@/types/api'
-import type { ApiJobCard, CreateJobCardPayload, JobCardFilters } from '@/types/api/production'
+import type {
+  ApiJobCard,
+  ApiJobCardQtyRevision,
+  CreateJobCardPayload,
+  JobCardFilters,
+  JobCardQtyRevisionPayload,
+} from '@/types/api/production'
 
 export function listJobCards(
   filters: JobCardFilters = {},
@@ -24,4 +30,24 @@ export function getJobCard(id: number): Promise<ApiEnvelope<ApiJobCard>> {
 
 export function createJobCard(payload: CreateJobCardPayload): Promise<ApiEnvelope<ApiJobCard>> {
   return apiRequest('/api/v1/job-cards', { method: 'POST', body: payload })
+}
+
+export function listQtyRevisions(jobCardId: number): Promise<ApiEnvelope<ApiJobCardQtyRevision[]>> {
+  return apiRequest(`/api/v1/job-cards/${jobCardId}/qty-revisions`)
+}
+
+/** ERP-BE refuses a qty below what's already done + in progress, with a message to show as-is. */
+export function createQtyRevision(
+  jobCardId: number,
+  payload: JobCardQtyRevisionPayload,
+): Promise<ApiEnvelope<ApiJobCardQtyRevision>> {
+  return apiRequest(`/api/v1/job-cards/${jobCardId}/qty-revisions`, {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+/** Undo — ERP-BE only accepts the latest revision of a job card. */
+export function deleteQtyRevision(revisionId: number): Promise<void> {
+  return apiRequest(`/api/v1/qty-revisions/${revisionId}`, { method: 'DELETE' })
 }
