@@ -98,6 +98,8 @@ for (const root of MASTER_KEY_ROOTS) {
 }
 queryClient.setQueryDefaults(['production', 'processes'], { staleTime: 5 * 60_000 })
 
+console.log('hello')
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
