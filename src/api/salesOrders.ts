@@ -66,20 +66,34 @@ export function cancelSalesOrder(
 export interface SalesOrderItemListParams extends ItemListParams {
   /** Narrows to the lines for one item (BE filter: item_id). */
   itemId?: string
+  partyId?: string
+  salesOrderId?: string
 }
+
+const itemListQuery = (params: SalesOrderItemListParams) => ({
+  ...dateRangeQuery(params),
+  page: params.page ?? 1,
+  per_page: params.perPage ?? 20,
+  ...(params.status ? { status: params.status } : {}),
+  ...(params.itemId ? { item_id: params.itemId } : {}),
+  ...(params.partyId ? { party_id: params.partyId } : {}),
+  ...(params.salesOrderId ? { sales_order_id: params.salesOrderId } : {}),
+  ...(params.search ? { search: params.search } : {}),
+})
 
 // Flat one-row-per-order-line listing (joined with order, customer, item and UOM).
 export function listSalesOrderItems(
   params: SalesOrderItemListParams = {},
 ): Promise<PaginatedEnvelope<ApiSalesOrderItemRow>> {
-  return apiRequest('/api/v1/sales-order-items', {
-    query: {
-      ...dateRangeQuery(params),
-      page: params.page ?? 1,
-      per_page: params.perPage ?? 20,
-      ...(params.status ? { status: params.status } : {}),
-      ...(params.itemId ? { item_id: params.itemId } : {}),
-      ...(params.search ? { search: params.search } : {}),
-    },
+  return apiRequest('/api/v1/sales-order-items', { query: itemListQuery(params) })
+}
+
+/** Same lines with job card / produced / pending qty, counted over job cards
+ *  created against the sales order line. Search matches order no. or party. */
+export function listSalesOrderProductionStatus(
+  params: SalesOrderItemListParams = {},
+): Promise<PaginatedEnvelope<ApiSalesOrderItemRow>> {
+  return apiRequest('/api/v1/sales-order-items/production-status', {
+    query: itemListQuery(params),
   })
 }

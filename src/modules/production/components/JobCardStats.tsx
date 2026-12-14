@@ -1,10 +1,10 @@
 import { Typography } from 'antd'
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 import { ledgerText } from '@/theme/typography'
 
 export interface SummaryStatProps {
   label: string
-  value: number
+  value: ReactNode
   tone?: string
 }
 

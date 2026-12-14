@@ -35,12 +35,15 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { JobCardInspectionReports } from '@/modules/quality/components/JobCardInspectionReports'
 import type {
   JobCardMovement,
+  JobCardQtyRevision,
   MaterialIssue,
   MaterialReturn,
   ProcessLog,
   ProductionReceipt,
 } from '@/types/production'
 import { AcceptProductionModal } from '../components/AcceptProductionModal'
+import { EditJobCardQtyModal } from '../components/EditJobCardQtyModal'
+import { EditableQty } from '../components/EditableQty'
 import { MetaItem, SummaryStat } from '../components/JobCardStats'
 import { LogProductionModal } from '../components/LogProductionModal'
 import { MoveForwardModal } from '../components/MoveForwardModal'
@@ -50,7 +53,7 @@ import { ReturnMaterialModal } from '../components/ReturnMaterialModal'
 import { useChallanRequestsForJobCard } from '../hooks/useChallanRequests'
 import { useItemBom } from '../hooks/useItemBom'
 import { useChallansForJobCard } from '../hooks/useJobCardChallans'
-import { useJobCard } from '../hooks/useJobCards'
+import { useJobCard, useJobCardQtyRevisions, useUndoQtyRevision } from '../hooks/useJobCards'
 import {
   useDeleteMaterialIssue,
   useDeleteMaterialReturn,
@@ -122,10 +125,15 @@ export const JobCardDetail: FC = () => {
   const [activeRework, setActiveRework] = useState<{ reviewId?: string }>()
   const [drawer, setDrawer] = useState<'accept' | 'log' | 'move' | 'outsource' | 'receive'>()
   const [returnOpen, setReturnOpen] = useState(false)
+  const [editQtyOpen, setEditQtyOpen] = useState(false)
   // The lower tabs each have their own endpoint; only the one on screen fetches.
   const [detailTab, setDetailTab] = useState('materials')
 
   const { data: jobCard, isLoading } = useJobCard(id)
+  const { data: qtyRevisions = [], isLoading: qtyRevisionsLoading } = useJobCardQtyRevisions(
+    detailTab === 'qtyRevisions' ? id : undefined,
+  )
+  const { mutateAsync: undoQtyRevision } = useUndoQtyRevision()
   const { data: logs = [], isLoading: logsLoading } = useProcessLogs(id)
   const { data: movements = [] } = useJobCardMovements(id)
   const { data: issues = [], isLoading: issuesLoading } = useMaterialIssues(id)
@@ -728,6 +736,34 @@ export const JobCardDetail: FC = () => {
       : []),
   ]
 
+  // Newest first from ERP-BE; only that one can be undone.
+  const qtyRevisionColumns: TableColumnsType<JobCardQtyRevision> = [
+    {
+      title: 'Date & Time',
+      dataIndex: 'revisedAt',
+      key: 'revisedAt',
+      width: 150,
+      render: (value: string | null) => <DateTimeCell value={value} />,
+    },
+    { title: 'Old Qty', dataIndex: 'oldQty', key: 'oldQty', width: 100 },
+    { title: 'New Qty', dataIndex: 'newQty', key: 'newQty', width: 100 },
+    { title: 'Reason', dataIndex: 'reason', key: 'reason' },
+    ...(canDelete
+      ? [
+          deleteColumn<JobCardQtyRevision>(revision => ({
+            title: `Undo the change from ${revision.oldQty} to ${revision.newQty}?`,
+            content: `The job card goes back to ${revision.oldQty} ordered.`,
+            run: () => undoQtyRevision(revision.id),
+            success: 'Quantity change undone',
+            blockedBy:
+              revision.id === qtyRevisions[0]?.id
+                ? undefined
+                : 'Only the latest change can be undone',
+          })),
+        ]
+      : []),
+  ]
+
   return (
     <div>
       <PageHeader
@@ -790,7 +826,15 @@ export const JobCardDetail: FC = () => {
       <Card size="small" loading={isLoading} style={{ marginBottom: 16 }}>
         <Row gutter={[24, 16]} align="middle">
           <Col xs={12} sm={6} md={3}>
-            <SummaryStat label="Ordered" value={orderedQty} />
+            <SummaryStat
+              label="Ordered"
+              value={
+                <EditableQty
+                  value={orderedQty}
+                  onEdit={canWrite && !isClosed ? () => setEditQtyOpen(true) : undefined}
+                />
+              }
+            />
           </Col>
           <Col xs={12} sm={6} md={3}>
             <SummaryStat label="Completed" value={finalOk} tone="#237804" />
@@ -1012,6 +1056,22 @@ export const JobCardDetail: FC = () => {
               ),
             },
             {
+              key: 'qtyRevisions',
+              label: 'Qty Changes',
+              children: (
+                <DataTable<JobCardQtyRevision>
+                  columns={qtyRevisionColumns}
+                  dataSource={qtyRevisions}
+                  rowKey="id"
+                  loading={qtyRevisionsLoading}
+                  pagination={false}
+                  size="small"
+                  totalLabel="changes"
+                  locale={{ emptyText: 'Quantity has not been changed' }}
+                />
+              ),
+            },
+            {
               key: 'quality',
               label: 'Quality',
               children: jobCard && (
@@ -1086,6 +1146,14 @@ export const JobCardDetail: FC = () => {
               outputLocationName={jobCard.outputLocationName}
               isRework={isReworkAction}
               reworkReviewId={activeReworkReviewId}
+            />
+          )}
+          {editQtyOpen && (
+            <EditJobCardQtyModal
+              open
+              onClose={() => setEditQtyOpen(false)}
+              jobCardId={jobCard.id}
+              currentQty={orderedQty}
             />
           )}
           {returnOpen && (

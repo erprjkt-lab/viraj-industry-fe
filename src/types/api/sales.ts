@@ -354,6 +354,12 @@ export interface ApiSalesOrderItemRow {
   line_total: number | string
   committed_date: string | null
   item_remark: string | null
+  /** Only on GET /sales-order-items/production-status, over the job cards
+   *  created against this line. */
+  job_card_qty?: number
+  not_started_qty?: number
+  produced_qty?: number
+  pending_qty?: number
 }
 
 export interface ApiDeliveryChallanItemRow {

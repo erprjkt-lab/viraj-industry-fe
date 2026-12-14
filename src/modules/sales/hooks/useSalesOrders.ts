@@ -7,6 +7,7 @@ import {
   deleteSalesOrder,
   getSalesOrder,
   listSalesOrderItems,
+  listSalesOrderProductionStatus,
   listSalesOrders,
   updateSalesOrder,
 } from '@/api/salesOrders'
@@ -19,7 +20,13 @@ import type {
   SalesOrderFromQuotationPayload,
   SalesOrderPayload,
 } from '@/types/api/sales'
-import type { SalesOrder, SalesOrderItem, SalesOrderItemRow, SalesOrderStatus } from '@/types/sales'
+import type {
+  SalesOrder,
+  SalesOrderItem,
+  SalesOrderItemRow,
+  SalesOrderProductionRow,
+  SalesOrderStatus,
+} from '@/types/sales'
 import type { LookupOptions } from '@/hooks/usePagedLookup'
 
 export interface SalesOrderItemInput {
@@ -251,5 +258,24 @@ export function useSalesOrderItems(params: SalesOrderItemListParams = {}) {
     meta: query.data?.meta,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
+  }
+}
+
+export function useSalesOrderProductionStatus(params: SalesOrderItemListParams = {}) {
+  const query = useQuery({
+    queryKey: ['sales-orders', 'production-status', params],
+    queryFn: () => listSalesOrderProductionStatus(params),
+    placeholderData: keepPreviousData,
+  })
+  return {
+    data: (query.data?.data ?? []).map((api): SalesOrderProductionRow => ({
+      ...toSalesOrderItemRow(api),
+      jobCardQty: Number(api.job_card_qty ?? 0),
+      notStartedQty: Number(api.not_started_qty ?? 0),
+      producedQty: Number(api.produced_qty ?? 0),
+      pendingQty: Number(api.pending_qty ?? 0),
+    })),
+    meta: query.data?.meta,
+    isLoading: query.isLoading,
   }
 }

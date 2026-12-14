@@ -1,4 +1,10 @@
-import { FileExcelOutlined, FilePdfOutlined, PlusOutlined } from '@ant-design/icons'
+import {
+  EditOutlined,
+  EyeOutlined,
+  FileExcelOutlined,
+  FilePdfOutlined,
+  PlusOutlined,
+} from '@ant-design/icons'
 import { App, Button, Card, Col, Input, Row, Segmented, Select, Space, Tag } from 'antd'
 import type { TableColumnsType } from 'antd'
 import type { FC } from 'react'
@@ -17,7 +23,9 @@ import { DataTable } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PrintButton } from '@/components/ui/PrintButton'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import type { TableActionItem } from '@/components/ui/TableActionBar'
 import type { JobCard, JobCardStatus } from '@/types/production'
+import { EditJobCardQtyModal } from '../components/EditJobCardQtyModal'
 import { JOB_CARD_STATUS_CODE, useJobCardPage } from '../hooks/useJobCards'
 import { formatDateTime } from '@/utils/date'
 import { DateRangeFilter, dateRangeKey } from '@/components/ui/DateRangeFilter'
@@ -126,6 +134,7 @@ export const JobCardList: FC = () => {
   const [search, setSearch] = useState('')
   const [itemId, setItemId] = useState<string>()
   const [partyId, setPartyId] = useState<string>()
+  const [editingQty, setEditingQty] = useState<JobCard>()
 
   // Same pickers as the job card form: finished goods searched on ERP-BE, and
   // customers paged with "Load more".
@@ -282,6 +291,23 @@ export const JobCardList: FC = () => {
       >
         <DataTable<JobCard>
           columns={getColumns(record => navigate(`/production/work-orders/${record.id}`))}
+          rowActions={(record): TableActionItem[] => [
+            {
+              key: 'view',
+              label: 'View',
+              icon: <EyeOutlined />,
+              onClick: () => navigate(`/production/work-orders/${record.id}`),
+            },
+            {
+              key: 'edit-qty',
+              label: 'Edit Qty',
+              icon: <EditOutlined />,
+              variant: 'primary',
+              // Same rule as ERP-BE: a completed/closed card's qty is final.
+              hidden: !canWrite || record.status === 'completed' || record.status === 'closed',
+              onClick: () => setEditingQty(record),
+            },
+          ]}
           dataSource={jobCards}
           rowKey="id"
           loading={isLoading}
@@ -290,6 +316,15 @@ export const JobCardList: FC = () => {
           fillHeight
         />
       </Card>
+
+      {editingQty && (
+        <EditJobCardQtyModal
+          open
+          onClose={() => setEditingQty(undefined)}
+          jobCardId={editingQty.id}
+          currentQty={editingQty.orderedQty}
+        />
+      )}
     </div>
   )
 }

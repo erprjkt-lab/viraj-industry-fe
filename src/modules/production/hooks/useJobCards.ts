@@ -1,7 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createJobCard, getJobCard, listJobCards } from '@/api/jobCards'
+import {
+  createJobCard,
+  createQtyRevision,
+  deleteQtyRevision,
+  getJobCard,
+  listJobCards,
+  listQtyRevisions,
+} from '@/api/jobCards'
 import type { ApiJobCard, CreateJobCardPayload, JobCardFilters } from '@/types/api/production'
-import type { JobCard, JobCardStatus, ManufacturingRoute } from '@/types/production'
+import type {
+  JobCard,
+  JobCardQtyRevision,
+  JobCardStatus,
+  ManufacturingRoute,
+} from '@/types/production'
 
 const STATUS_BY_CODE: Record<number, JobCardStatus> = {
   0: 'draft',
@@ -98,6 +110,49 @@ export function useCreateJobCard() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: CreateJobCardPayload) => createJobCard(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] }),
+  })
+}
+
+// Kept under ['production', 'jobCards', id] so invalidating the job card also
+// refreshes its revision history.
+const qtyRevisionsKey = (jobCardId: string) => [
+  'production',
+  'jobCards',
+  jobCardId,
+  'qty-revisions',
+]
+
+export function useJobCardQtyRevisions(jobCardId: string | undefined) {
+  return useQuery({
+    queryKey: qtyRevisionsKey(jobCardId ?? ''),
+    queryFn: async (): Promise<JobCardQtyRevision[]> =>
+      (await listQtyRevisions(Number(jobCardId))).data.map(r => ({
+        id: String(r.id),
+        oldQty: Number(r.old_qty),
+        newQty: Number(r.new_qty),
+        reason: r.reason,
+        revisedAt: r.revised_at,
+      })),
+    enabled: !!jobCardId,
+  })
+}
+
+/** Both change ordered_qty (and revising may complete the card), so the card
+ *  itself and every list showing it are refetched. */
+export function useReviseJobCardQty(jobCardId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: { newQty: number; reason: string }) =>
+      createQtyRevision(Number(jobCardId), { new_qty: payload.newQty, reason: payload.reason }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] }),
+  })
+}
+
+export function useUndoQtyRevision() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (revisionId: string) => deleteQtyRevision(Number(revisionId)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] }),
   })
 }

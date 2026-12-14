@@ -430,6 +430,22 @@ export interface CreateChallanPayload {
   items: CreateChallanItemInput[]
 }
 
+/** ERP-BE JobCardQtyRevisionResource — one ordered-qty change, newest first. */
+export interface ApiJobCardQtyRevision {
+  id: number
+  job_card_id: number
+  old_qty: number | string
+  new_qty: number | string
+  reason: string
+  revised_by: number | null
+  revised_at: string | null
+}
+
+export interface JobCardQtyRevisionPayload {
+  new_qty: number
+  reason: string
+}
+
 export interface CreateJobCardPayload {
   job_card_date: string
   target_date: string
