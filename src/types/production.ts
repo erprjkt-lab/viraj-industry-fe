@@ -1,3 +1,4 @@
+import type { CostingFormulaType } from '@/types/api/production'
 import type { BaseEntity, Status } from './index'
 
 export interface Process extends BaseEntity {
@@ -375,7 +376,9 @@ export interface LabourCost {
 export interface ItemCostingRow {
   id: string
   materialName: string
+  formulaType: CostingFormulaType
   rate: number
+  rate2: number
   batch: number
   useMaterial: number
   costing: number
