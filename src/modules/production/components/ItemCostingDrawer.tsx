@@ -2,7 +2,6 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   App,
   Button,
-  Checkbox,
   Col,
   Form,
   Input,
@@ -10,6 +9,7 @@ import {
   Row,
   Select,
   Statistic,
+  Tooltip,
   Typography,
 } from 'antd'
 import type { FC } from 'react'
@@ -21,10 +21,11 @@ import { ItemGridHeader } from '@/components/ui/ItemGridHeader'
 import { deferMount } from '@/components/ui/deferMount'
 import { savedLabels, usePagedLookup } from '@/hooks/usePagedLookup'
 import { useFinishedGoodLookup } from '@/modules/masters/hooks/useFinishedGoods'
+import type { CostingFormulaType } from '@/types/api/production'
 import type { ItemCosting } from '@/types/production'
 import {
   COSTING_TEMPLATE,
-  isFixedRow,
+  FORMULAS,
   rowCosting,
   useLabourCosts,
   useSaveItemCosting,
@@ -33,9 +34,10 @@ import {
 interface RowValues {
   id?: string
   materialName: string
-  /** A flat ₹/kg amount rather than rate × use ÷ batch. */
-  fixed: boolean
+  formulaType: CostingFormulaType
   rate: number
+  /** Only for the formulas that take one — see FORMULAS[...].rate2. */
+  rate2?: number
   /** Blank = the costing's batch. */
   batch?: number
   useMaterial?: number
@@ -48,11 +50,24 @@ interface FormValues {
   rows: RowValues[]
 }
 
-const GRID = 'minmax(170px, 2fr) 60px 100px 100px 100px 100px 32px'
+const GRID = 'minmax(150px, 2fr) 150px 95px 110px 90px 95px 90px 32px'
+
+const formulaOf = (row: Partial<RowValues> | undefined) => FORMULAS[row?.formulaType ?? 'standard']
 
 /** Costing of one row as ERP-BE will compute it. */
 const costOf = (row: Partial<RowValues> | undefined, headerBatch?: number) =>
-  row?.fixed ? (row.rate ?? 0) : rowCosting(row?.rate, row?.useMaterial, row?.batch ?? headerBatch)
+  rowCosting({
+    formulaType: row?.formulaType,
+    rate: row?.rate,
+    rate2: row?.rate2,
+    useMaterial: row?.useMaterial,
+    batch: row?.batch ?? headerBatch,
+  })
+
+const FORMULA_OPTIONS = (Object.keys(FORMULAS) as CostingFormulaType[]).map(value => ({
+  value,
+  label: FORMULAS[value].label,
+}))
 
 const money = (value: number) => value.toFixed(2)
 
@@ -88,14 +103,18 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
         itemId: costing.itemId,
         batch: costing.batch,
         castingPrice: costing.castingPrice,
-        rows: costing.rows.map(row => ({
-          id: row.id,
-          materialName: row.materialName,
-          fixed: isFixedRow(row),
-          rate: row.rate,
-          batch: row.batch === costing.batch ? undefined : row.batch,
-          useMaterial: row.useMaterial,
-        })),
+        rows: costing.rows.map(row => {
+          const { usesBatch, rate2 } = FORMULAS[row.formulaType]
+          return {
+            id: row.id,
+            materialName: row.materialName,
+            formulaType: row.formulaType,
+            rate: row.rate,
+            rate2: rate2 ? row.rate2 : undefined,
+            batch: usesBatch && row.batch !== costing.batch ? row.batch : undefined,
+            useMaterial: usesBatch ? row.useMaterial : undefined,
+          }
+        }),
       })
     } else if (!form.isFieldsTouched()) {
       // A new costing starts from the costing sheet's rows; re-run once the
@@ -103,7 +122,7 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
       form.setFieldsValue({
         rows: COSTING_TEMPLATE.map(row => ({
           materialName: row.materialName,
-          fixed: !!row.fixed,
+          formulaType: row.formulaType,
           rate: row.materialName === 'Labour' && labourPerKg != null ? labourPerKg : row.rate,
           batch: row.batch,
           useMaterial: row.useMaterial,
@@ -130,14 +149,19 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
           item_id: Number(values.itemId),
           batch: values.batch,
           casting_price: values.castingPrice,
-          items: formRows.map((row, index) => ({
-            ...(row.id ? { id: Number(row.id) } : {}),
-            material_name: row.materialName,
-            rate: row.rate ?? 0,
-            batch: row.fixed ? 1 : (row.batch ?? values.batch),
-            use_material: row.fixed ? 1 : (row.useMaterial ?? 0),
-            sequence_no: index,
-          })),
+          items: formRows.map((row, index) => {
+            const { usesBatch, rate2 } = formulaOf(row)
+            return {
+              ...(row.id ? { id: Number(row.id) } : {}),
+              material_name: row.materialName,
+              formula_type: row.formulaType ?? 'standard',
+              rate: row.rate ?? 0,
+              rate2: rate2 ? (row.rate2 ?? 0) : 0,
+              batch: usesBatch ? (row.batch ?? values.batch) : values.batch,
+              use_material: usesBatch ? (row.useMaterial ?? 0) : 0,
+              sequence_no: index,
+            }
+          }),
         },
       })
       message.success(costing ? 'Costing updated' : 'Costing saved')
@@ -151,7 +175,7 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
     <FormDrawer
       title={costing ? 'Edit Item Costing' : 'New Item Costing'}
       open={open}
-      width={960}
+      width={1080}
       onClose={handleClose}
       onSubmit={handleSubmit}
       submitting={isPending}
@@ -201,21 +225,71 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
         </FormSection>
 
         <FormSection title="Cost Breakdown (₹ per kg)">
-          <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
-            Costing = Rate × Use Material ÷ Batch. Tick <b>Fixed</b> for a flat ₹/kg amount (Light,
-            Labour, Clean Cost…). Leave Batch blank to use the casting batch.
-          </Typography.Paragraph>
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: 6,
+              padding: '8px 12px',
+              marginBottom: 12,
+              fontSize: 12,
+            }}
+          >
+            <Typography.Text strong style={{ fontSize: 12 }}>
+              Pick a Formula for each row — the Costing column works it out:
+            </Typography.Text>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'max-content max-content 1fr',
+                gap: '2px 16px',
+                marginTop: 4,
+              }}
+            >
+              {FORMULA_OPTIONS.map(({ value, label }) => (
+                <div key={value} style={{ display: 'contents' }}>
+                  <Typography.Text style={{ fontSize: 12 }} strong>
+                    {label}
+                  </Typography.Text>
+                  <Typography.Text style={{ fontSize: 12 }} code>
+                    {FORMULAS[value].formula}
+                  </Typography.Text>
+                  <Typography.Text style={{ fontSize: 12 }} type="secondary">
+                    {FORMULAS[value].hint}
+                    {FORMULAS[value].rate2 && ` · Rate 2 = ${FORMULAS[value].rate2}`}
+                  </Typography.Text>
+                </div>
+              ))}
+            </div>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: 12, display: 'block', marginTop: 4 }}
+            >
+              Leave Batch blank to use the casting batch above. Fields a formula doesn't use are
+              greyed out.
+            </Typography.Text>
+          </div>
           <Form.List name="rows">
             {(fields, { add, remove }) => (
               <>
                 <div style={{ overflowX: 'auto' }}>
-                  <div style={{ minWidth: 760 }}>
+                  <div style={{ minWidth: 900 }}>
                     <ItemGridHeader
                       template={GRID}
-                      labels={['Name', 'Fixed', 'Rate', 'Batch', 'Use Material', 'Costing', '']}
+                      labels={[
+                        'Name',
+                        'Formula',
+                        'Rate',
+                        'Rate 2',
+                        'Batch',
+                        'Use Material',
+                        'Costing',
+                        '',
+                      ]}
                     />
                     {fields.map(field => {
                       const row = rows[field.name]
+                      const formula = formulaOf(row)
                       return (
                         <div
                           key={field.key}
@@ -228,8 +302,8 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
                           >
                             <Input maxLength={150} />
                           </Form.Item>
-                          <Form.Item name={[field.name, 'fixed']} valuePropName="checked">
-                            <Checkbox />
+                          <Form.Item name={[field.name, 'formulaType']}>
+                            <Select options={FORMULA_OPTIONS} popupMatchSelectWidth={false} />
                           </Form.Item>
                           <Form.Item
                             name={[field.name, 'rate']}
@@ -237,25 +311,35 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
                           >
                             <InputNumber min={0} style={{ width: '100%' }} />
                           </Form.Item>
+                          <Form.Item name={[field.name, 'rate2']}>
+                            <InputNumber
+                              min={0}
+                              style={{ width: '100%' }}
+                              disabled={!formula.rate2}
+                              placeholder={formula.rate2 ?? '—'}
+                            />
+                          </Form.Item>
                           <Form.Item name={[field.name, 'batch']}>
                             <InputNumber
                               min={0.001}
                               style={{ width: '100%' }}
-                              disabled={row?.fixed}
-                              placeholder={row?.fixed ? '—' : String(headerBatch ?? 'Batch')}
+                              disabled={!formula.usesBatch}
+                              placeholder={formula.usesBatch ? String(headerBatch ?? 'Batch') : '—'}
                             />
                           </Form.Item>
                           <Form.Item name={[field.name, 'useMaterial']}>
                             <InputNumber
                               min={0}
                               style={{ width: '100%' }}
-                              disabled={row?.fixed}
-                              placeholder={row?.fixed ? '—' : '0'}
+                              disabled={!formula.usesBatch}
+                              placeholder={formula.usesBatch ? '0' : '—'}
                             />
                           </Form.Item>
-                          <Typography.Text style={{ lineHeight: '32px', textAlign: 'right' }}>
-                            {costOf(row, headerBatch).toFixed(4)}
-                          </Typography.Text>
+                          <Tooltip title={formula.formula}>
+                            <Typography.Text style={{ lineHeight: '32px', textAlign: 'right' }}>
+                              {costOf(row, headerBatch).toFixed(4)}
+                            </Typography.Text>
+                          </Tooltip>
                           <Button
                             type="text"
                             danger
@@ -270,7 +354,7 @@ const ItemCostingDrawerInner: FC<ItemCostingDrawerProps> = ({ open, costing, onC
                 <Button
                   type="dashed"
                   icon={<PlusOutlined />}
-                  onClick={() => add({ fixed: false, rate: 0 })}
+                  onClick={() => add({ formulaType: 'standard', rate: 0 })}
                   style={{ width: '100%', marginTop: 8 }}
                 >
                   Add Row

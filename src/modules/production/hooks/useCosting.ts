@@ -16,58 +16,137 @@ import {
 import type { LabourCostListParams } from '@/api/labourCosts'
 import type {
   ApiItemCosting,
+  CostingFormulaType,
   ApiLabourCost,
   ItemCostingPayload,
   LabourCostPayload,
 } from '@/types/api/production'
 import type { ItemCosting, LabourCost } from '@/types/production'
 
-/** ERP-BE's row formula, mirrored for the live preview while typing. */
-export function rowCosting(rate = 0, useMaterial = 0, batch = 0): number {
-  return batch > 0 ? (rate * useMaterial) / batch : 0
+export interface CostingFormula {
+  /** Short name in the Formula dropdown. */
+  label: string
+  /** The calculation, in the words the costing sheet uses. */
+  formula: string
+  /** When to pick it. */
+  hint: string
+  /** False when Batch and Use Material play no part (and are disabled). */
+  usesBatch: boolean
+  /** What to type in Rate 2; absent when the formula has no Rate 2. */
+  rate2?: string
+}
+
+/** ERP-BE ItemCostingService::calculateRowCosting, one entry per formula_type. */
+export const FORMULAS: Record<CostingFormulaType, CostingFormula> = {
+  standard: {
+    label: 'Standard',
+    formula: 'Rate × Use Material ÷ Batch',
+    hint: 'Carbon, Silicon, Manganese, Slag, Bentonite…',
+    usesBatch: true,
+  },
+  manual: {
+    label: 'Fixed amount',
+    formula: 'Rate as entered (₹/kg)',
+    hint: 'Scrap, Light, Labour, Clean Cost, Transport…',
+    usesBatch: false,
+  },
+  scrap_burn: {
+    label: 'Scrap Burn',
+    formula: '(Rate × Use Material ÷ Batch) − Rate 2',
+    hint: 'Scrap Burn row',
+    usesBatch: true,
+    rate2: 'Scrap rate',
+  },
+  runner: {
+    label: 'Runner',
+    formula: 'Rate × Rate 2 ÷ 12.6',
+    hint: 'Runner row',
+    usesBatch: false,
+    rate2: 'Light costing',
+  },
+  casting_price: {
+    label: 'Casting Price',
+    formula: '(Rate × Use Material ÷ Batch) × Rate 2 ÷ 8.96',
+    hint: 'Casting Price row',
+    usesBatch: true,
+    rate2: 'Rate 2 from sheet',
+  },
+}
+
+export interface CostingInput {
+  formulaType?: CostingFormulaType
+  rate?: number
+  rate2?: number
+  useMaterial?: number
+  batch?: number
+}
+
+/** ERP-BE's row formulas, mirrored for the live preview while typing. */
+export function rowCosting({
+  formulaType = 'standard',
+  rate = 0,
+  rate2 = 0,
+  useMaterial = 0,
+  batch = 0,
+}: CostingInput): number {
+  const perBatch = batch ? (rate * useMaterial) / batch : 0
+  switch (formulaType) {
+    case 'manual':
+      return rate
+    case 'scrap_burn':
+      return perBatch - rate2
+    case 'runner':
+      return (rate * rate2) / 12.6
+    case 'casting_price':
+      return (perBatch * rate2) / 8.96
+    default:
+      return perBatch
+  }
 }
 
 /**
- * A fixed ₹/kg row (Light, Labour, Clean Cost… in the costing sheet) has no
- * formula of its own. ERP-BE only knows rate × use ÷ batch, so it is stored as
- * rate = amount with use = batch = 1 — and read back as fixed from that shape.
+ * Before formula_type existed, a flat ₹/kg row was saved as rate = amount with
+ * use = batch = 1 (and now migrates as 'standard'). It costs the same either
+ * way, so it is shown — and re-saved — as a fixed amount.
  */
-export const isFixedRow = (row: { batch: number; useMaterial: number }) =>
-  row.batch === 1 && row.useMaterial === 1
+export function formulaOf(row: {
+  formula_type?: CostingFormulaType
+  batch: number
+  useMaterial: number
+}): CostingFormulaType {
+  const type = row.formula_type ?? 'standard'
+  return type === 'standard' && row.batch === 1 && row.useMaterial === 1 ? 'manual' : type
+}
 
 export interface CostingTemplateRow {
   materialName: string
   rate: number
-  fixed?: boolean
+  formulaType: CostingFormulaType
   /** Only where the sheet uses its own batch instead of the costing's. */
   batch?: number
   useMaterial?: number
 }
 
-/**
- * The rows of the "costing of pattern of pcs" sheet, so a new costing starts
- * from the familiar list. Runner and Cold Core have multi-step formulas there
- * that ERP-BE can't express, so they come in as fixed amounts to fill in.
- */
+/** The rows of the "costing of pattern of pcs" sheet, so a new costing starts from the familiar list. */
 export const COSTING_TEMPLATE: CostingTemplateRow[] = [
-  { materialName: 'Scrap / Iron Chips', rate: 38.5, fixed: true },
-  { materialName: 'Scrap Burn', rate: 0, fixed: true },
-  { materialName: 'Light', rate: 7.1, fixed: true },
-  { materialName: 'Carbon', rate: 28, useMaterial: 0 },
-  { materialName: 'Silicon', rate: 105, useMaterial: 0 },
-  { materialName: 'Manganese', rate: 86, useMaterial: 0.8 },
-  { materialName: 'Anoclean', rate: 165, useMaterial: 0.3 },
-  { materialName: 'Slag', rate: 17, useMaterial: 2 },
-  { materialName: 'Labour', rate: 7, fixed: true },
-  { materialName: 'Bentonite', rate: 5.75, batch: 300, useMaterial: 2.5 },
-  { materialName: 'Luster', rate: 24, batch: 300, useMaterial: 1.2 },
-  { materialName: 'Runner', rate: 0, fixed: true },
-  { materialName: 'Clean Cost', rate: 1.15, fixed: true },
-  { materialName: 'Transport', rate: 0, fixed: true },
-  { materialName: 'Office Charge', rate: 0.5, fixed: true },
-  { materialName: 'Cold Core', rate: 0, fixed: true },
-  { materialName: 'Amine Gas', rate: 0, fixed: true },
-  { materialName: 'Grinder', rate: 2, fixed: true },
+  { materialName: 'Scrap / Iron Chips', rate: 38.5, formulaType: 'manual' },
+  { materialName: 'Scrap Burn', rate: 0, formulaType: 'scrap_burn' },
+  { materialName: 'Light', rate: 7.1, formulaType: 'manual' },
+  { materialName: 'Carbon', rate: 28, formulaType: 'standard', useMaterial: 0 },
+  { materialName: 'Silicon', rate: 105, formulaType: 'standard', useMaterial: 0 },
+  { materialName: 'Manganese', rate: 86, formulaType: 'standard', useMaterial: 0.8 },
+  { materialName: 'Anoclean', rate: 165, formulaType: 'standard', useMaterial: 0.3 },
+  { materialName: 'Slag', rate: 17, formulaType: 'standard', useMaterial: 2 },
+  { materialName: 'Labour', rate: 7, formulaType: 'manual' },
+  { materialName: 'Bentonite', rate: 5.75, formulaType: 'standard', batch: 300, useMaterial: 2.5 },
+  { materialName: 'Luster', rate: 24, formulaType: 'standard', batch: 300, useMaterial: 1.2 },
+  { materialName: 'Runner', rate: 0, formulaType: 'runner' },
+  { materialName: 'Clean Cost', rate: 1.15, formulaType: 'manual' },
+  { materialName: 'Transport', rate: 0, formulaType: 'manual' },
+  { materialName: 'Office Charge', rate: 0.5, formulaType: 'manual' },
+  { materialName: 'Cold Core', rate: 0, formulaType: 'manual' },
+  { materialName: 'Amine Gas', rate: 0, formulaType: 'manual' },
+  { materialName: 'Grinder', rate: 2, formulaType: 'manual' },
 ]
 
 function toLabourCost(api: ApiLabourCost): LabourCost {
@@ -95,14 +174,20 @@ function toItemCosting(api: ApiItemCosting): ItemCosting {
     updatedAt: api.updated_at ?? undefined,
     rows: [...(api.items ?? [])]
       .sort((a, b) => a.sequence_no - b.sequence_no)
-      .map(row => ({
-        id: String(row.id),
-        materialName: row.material_name,
-        rate: Number(row.rate),
-        batch: Number(row.batch),
-        useMaterial: Number(row.use_material),
-        costing: Number(row.costing),
-      })),
+      .map(row => {
+        const batch = Number(row.batch)
+        const useMaterial = Number(row.use_material)
+        return {
+          id: String(row.id),
+          materialName: row.material_name,
+          formulaType: formulaOf({ formula_type: row.formula_type, batch, useMaterial }),
+          rate: Number(row.rate),
+          rate2: Number(row.rate2 ?? 0),
+          batch,
+          useMaterial,
+          costing: Number(row.costing),
+        }
+      }),
   }
 }
 

@@ -1,5 +1,5 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
-import { App, Button, Card, Col, Input, Row, Typography } from 'antd'
+import { App, Button, Card, Col, Input, Row, Tooltip, Typography } from 'antd'
 import type { TableColumnsType } from 'antd'
 import type { FC } from 'react'
 import { useState } from 'react'
@@ -13,12 +13,19 @@ import { useServerPagination } from '@/hooks/useServerPagination'
 import type { ItemCosting, ItemCostingRow } from '@/types/production'
 import { formatDateTime } from '@/utils/date'
 import { ItemCostingDrawer } from '../components/ItemCostingDrawer'
-import { isFixedRow, useDeleteItemCosting, useItemCostings } from '../hooks/useCosting'
+import { FORMULAS, useDeleteItemCosting, useItemCostings } from '../hooks/useCosting'
 
 const money = (value: number, digits = 2) => value.toFixed(digits)
 
 const ROW_COLUMNS: TableColumnsType<ItemCostingRow> = [
   { title: 'Name', dataIndex: 'materialName', key: 'name' },
+  {
+    title: 'Formula',
+    key: 'formula',
+    render: (_, row) => (
+      <Tooltip title={FORMULAS[row.formulaType].formula}>{FORMULAS[row.formulaType].label}</Tooltip>
+    ),
+  },
   {
     title: 'Rate',
     dataIndex: 'rate',
@@ -27,16 +34,22 @@ const ROW_COLUMNS: TableColumnsType<ItemCostingRow> = [
     render: (v: number) => money(v, 3),
   },
   {
+    title: 'Rate 2',
+    key: 'rate2',
+    align: 'right',
+    render: (_, row) => (FORMULAS[row.formulaType].rate2 ? money(row.rate2, 3) : '—'),
+  },
+  {
     title: 'Batch',
     key: 'batch',
     align: 'right',
-    render: (_, row) => (isFixedRow(row) ? 'Fixed' : money(row.batch, 3)),
+    render: (_, row) => (FORMULAS[row.formulaType].usesBatch ? money(row.batch, 3) : '—'),
   },
   {
     title: 'Use Material',
     key: 'use',
     align: 'right',
-    render: (_, row) => (isFixedRow(row) ? '—' : money(row.useMaterial, 3)),
+    render: (_, row) => (FORMULAS[row.formulaType].usesBatch ? money(row.useMaterial, 3) : '—'),
   },
   {
     title: 'Costing (₹/kg)',

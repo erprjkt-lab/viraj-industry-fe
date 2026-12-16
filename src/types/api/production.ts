@@ -664,12 +664,18 @@ export interface ApiItemCostingItem {
   id: number
   costing_id: number
   material_name: string
+  /** ERP-BE 6bd86c0; absent on a server not carrying it yet. */
+  formula_type?: CostingFormulaType
   rate: string
+  rate2?: string
   batch: string
   use_material: string
   costing: string
   sequence_no: number
 }
+
+/** How ERP-BE works out a costing row — see FORMULAS in useCosting. */
+export type CostingFormulaType = 'standard' | 'manual' | 'scrap_burn' | 'runner' | 'casting_price'
 
 export interface ApiItemCosting {
   id: number
@@ -692,7 +698,9 @@ export interface ItemCostingPayload {
   items: {
     id?: number
     material_name: string
+    formula_type: CostingFormulaType
     rate: number
+    rate2: number
     batch: number
     use_material: number
     sequence_no: number
