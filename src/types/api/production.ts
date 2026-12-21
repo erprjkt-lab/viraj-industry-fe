@@ -125,6 +125,10 @@ export interface ApiJobCard {
   item_name: string | null
   item_revision: string | null
   sales_order_line_id: number | null
+  /** Present when ERP-BE loaded the linked line (list and show both do). */
+  sales_order_id?: number | null
+  sales_order_number?: string | null
+  sales_order_line_qty?: number | string | null
   plan_id: number | null
   ordered_qty: number
   manufacturing_route: number
@@ -436,13 +440,23 @@ export interface ApiJobCardQtyRevision {
   job_card_id: number
   old_qty: number | string
   new_qty: number | string
+  /** The line fields below only mean something when this is true; a null line there is "no sales order". */
+  sales_order_changed?: boolean
+  old_sales_order_line_id?: number | null
+  old_sales_order_number?: string | null
+  new_sales_order_line_id?: number | null
+  new_sales_order_number?: string | null
   reason: string
   revised_by: number | null
   revised_at: string | null
+  /** Only on the create response: set when job cards on the line now exceed its ordered qty. */
+  warning?: string | null
 }
 
 export interface JobCardQtyRevisionPayload {
   new_qty: number
+  /** Leave out to keep the link; null removes it. */
+  sales_order_line_id?: number | null
   reason: string
 }
 
@@ -588,6 +602,18 @@ export interface ApiFurnaceLogItem {
   heating_time: string | null
   pouring_time: string | null
   sequence_no: number
+  /** Every item the heat was poured into; item_id / heat_code / mould_box_nos above mirror the first. */
+  lines?: ApiFurnaceHeatLine[]
+}
+
+/** ERP-BE FurnaceLogItemLineResource — one item a heat was poured into. */
+export interface ApiFurnaceHeatLine {
+  id: number
+  item_id: number | null
+  item_name?: string | null
+  heat_code: string | null
+  mould_box_nos: string | null
+  sequence_no: number
 }
 
 export interface ApiFurnaceLog {
@@ -625,7 +651,12 @@ export interface ApiPouringStatus {
   pending_qty: number
 }
 
-export type FurnaceLogItemPayload = Partial<Omit<ApiFurnaceLogItem, 'furnace_log_id' | 'item_name'>>
+export type FurnaceLogItemPayload = Partial<
+  Omit<ApiFurnaceLogItem, 'furnace_log_id' | 'item_name' | 'lines'>
+> & {
+  /** Replaces the heat's item rows on ERP-BE; blank rows are dropped there. */
+  lines?: Pick<ApiFurnaceHeatLine, 'item_id' | 'heat_code' | 'mould_box_nos'>[]
+}
 
 export interface FurnaceLogPayload {
   log_date?: string

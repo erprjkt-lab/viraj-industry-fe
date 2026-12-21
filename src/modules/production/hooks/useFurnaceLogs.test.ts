@@ -96,6 +96,53 @@ describe('furnace heats', () => {
   })
 })
 
+describe('heat item rows', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('sends every item row, drops blank ones, and mirrors the first', async () => {
+    vi.mocked(api.listFurnaceLogs).mockResolvedValue({ data: [] } as never)
+    await saveHeat({
+      logDate: '2026-12-05',
+      furnaceId: '2',
+      lines: [
+        { itemId: '11', heatCode: ' H-120 ', mouldBoxNos: '12, 13' },
+        {},
+        { itemId: '12', heatCode: 'H-121', mouldBoxNos: '15' },
+      ],
+    })
+    const [payload] = vi.mocked(api.createFurnaceLog).mock.calls[0]
+    expect(payload.items?.[0]).toMatchObject({
+      lines: [
+        { item_id: 11, heat_code: 'H-120', mould_box_nos: '12, 13' },
+        { item_id: 12, heat_code: 'H-121', mould_box_nos: '15' },
+      ],
+      item_id: 11,
+      heat_code: 'H-120',
+      mould_box_nos: '12, 13',
+    })
+  })
+
+  it('reads the item rows of a heat', () => {
+    const sheet = log([{ id: 1, sr_no: 1 }])
+    sheet.items![0].lines = [
+      { id: 5, item_id: 11, item_name: 'Cap', heat_code: 'H1', mould_box_nos: '4', sequence_no: 1 },
+      {
+        id: 6,
+        item_id: 12,
+        item_name: 'Hook',
+        heat_code: 'H2',
+        mould_box_nos: null,
+        sequence_no: 2,
+      },
+    ]
+    const [heat] = toFurnaceHeats(sheet)
+    expect(heat.lines).toEqual([
+      { itemId: '11', itemName: 'Cap', heatCode: 'H1', mouldBoxNos: '4' },
+      { itemId: '12', itemName: 'Hook', heatCode: 'H2', mouldBoxNos: undefined },
+    ])
+  })
+})
+
 describe('timeGap', () => {
   it('measures the time between two sheet readings', () => {
     expect(timeGap('04:00', '05:00')).toBe('1h 00m')

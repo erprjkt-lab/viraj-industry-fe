@@ -63,6 +63,12 @@ export function toFurnaceHeats(log: ApiFurnaceLog): FurnaceHeat[] {
     itemId: str(item.item_id),
     itemName: item.item_name ?? undefined,
     heatCode: item.heat_code ?? undefined,
+    lines: (item.lines ?? []).map(line => ({
+      itemId: str(line.item_id),
+      itemName: line.item_name ?? undefined,
+      heatCode: line.heat_code ?? undefined,
+      mouldBoxNos: line.mould_box_nos ?? undefined,
+    })),
     meltingScrapPct: num(item.melting_scrap_pct),
     meltingFoundryReturnPct: num(item.melting_foundry_return_pct),
     meltingMsKg: num(item.melting_ms_kg ?? null),
@@ -82,11 +88,28 @@ export function toFurnaceHeats(log: ApiFurnaceLog): FurnaceHeat[] {
   }))
 }
 
+/** A heat's item rows; a caller that only set itemId / heatCode / mouldBoxNos gets that as one row. */
+function heatLines(row: FurnaceHeatReadings) {
+  const lines = row.lines ?? [
+    { itemId: row.itemId, heatCode: row.heatCode, mouldBoxNos: row.mouldBoxNos },
+  ]
+  return lines
+    .map(line => ({
+      item_id: line.itemId ? Number(line.itemId) : null,
+      heat_code: line.heatCode?.trim() || null,
+      mould_box_nos: line.mouldBoxNos?.trim() || null,
+    }))
+    .filter(line => line.item_id != null || line.heat_code != null || line.mould_box_nos != null)
+}
+
 /** Every reading is sent, blank as null, so clearing a field on edit clears it on ERP-BE. */
 function toItemPayload(row: FurnaceHeatReadings): FurnaceLogItemPayload {
+  const lines = heatLines(row)
   return {
-    item_id: row.itemId ? Number(row.itemId) : null,
-    heat_code: row.heatCode || null,
+    lines,
+    // ERP-BE mirrors the first row into these itself; sent too so the payload reads the same either way.
+    item_id: lines[0]?.item_id ?? null,
+    heat_code: lines[0]?.heat_code ?? null,
     melting_scrap_pct: row.meltingScrapPct != null ? String(row.meltingScrapPct) : null,
     melting_foundry_return_pct:
       row.meltingFoundryReturnPct != null ? String(row.meltingFoundryReturnPct) : null,
@@ -99,7 +122,7 @@ function toItemPayload(row: FurnaceHeatReadings): FurnaceLogItemPayload {
     ce_c: row.ceC != null ? String(row.ceC) : null,
     ce_si: row.ceSi != null ? String(row.ceSi) : null,
     ce_h: row.ceH != null ? String(row.ceH) : null,
-    mould_box_nos: row.mouldBoxNos || null,
+    mould_box_nos: lines[0]?.mould_box_nos ?? null,
     remarks: row.remarks || null,
     loading_time: row.loadingTime || null,
     heating_time: row.heatingTime || null,

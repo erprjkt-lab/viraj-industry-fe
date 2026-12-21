@@ -158,10 +158,19 @@ export interface ApiProductionOutputReportRow {
 export interface ApiRejectionReportRow {
   id: number
   job_card_number: string
+  /** The job card's item. */
+  item_name: string | null
   process: string | null
   reason_code: string | null
   reason: string | null
+  /** Everything raised at the process, before review. */
   rejected_qty: number
+  /** Approved "Reject" reviews: written off. */
+  scrap_qty: number
+  /** Approved "Rework" reviews: sent back on the route. */
+  rework_qty: number
+  /** Not yet settled by an approved review. */
+  pending_review_qty: number
   review_status: string
   review_status_label: string
   created_at: string | null
