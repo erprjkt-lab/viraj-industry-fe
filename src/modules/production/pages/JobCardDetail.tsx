@@ -747,14 +747,27 @@ export const JobCardDetail: FC = () => {
     },
     { title: 'Old Qty', dataIndex: 'oldQty', key: 'oldQty', width: 100 },
     { title: 'New Qty', dataIndex: 'newQty', key: 'newQty', width: 100 },
+    {
+      title: 'Sales Order',
+      key: 'salesOrder',
+      width: 180,
+      render: (_, revision) =>
+        revision.salesOrderChange
+          ? `${revision.salesOrderChange.from ?? 'None'} → ${revision.salesOrderChange.to ?? 'None'}`
+          : '—',
+    },
     { title: 'Reason', dataIndex: 'reason', key: 'reason' },
     ...(canDelete
       ? [
           deleteColumn<JobCardQtyRevision>(revision => ({
             title: `Undo the change from ${revision.oldQty} to ${revision.newQty}?`,
-            content: `The job card goes back to ${revision.oldQty} ordered.`,
+            content: revision.salesOrderChange
+              ? `The job card goes back to ${revision.oldQty} ordered, on sales order ${
+                  revision.salesOrderChange.from ?? 'none'
+                } with its customer.`
+              : `The job card goes back to ${revision.oldQty} ordered.`,
             run: () => undoQtyRevision(revision.id),
-            success: 'Quantity change undone',
+            success: 'Change undone',
             blockedBy:
               revision.id === qtyRevisions[0]?.id
                 ? undefined
@@ -872,6 +885,10 @@ export const JobCardDetail: FC = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 28px' }}>
           <MetaItem label="Item" value={jobCard?.itemName} />
           <MetaItem label="Party" value={jobCard?.partyName} />
+          <MetaItem
+            label="Sales Order"
+            value={jobCard ? (jobCard.salesOrderNumber ?? '—') : undefined}
+          />
           <MetaItem label="Target" value={jobCard?.targetDate} />
           <MetaItem label="Output Store" value={jobCard?.outputLocationName} />
           <MetaItem
@@ -1152,7 +1169,7 @@ export const JobCardDetail: FC = () => {
             <EditJobCardQtyModal
               open
               onClose={() => setEditQtyOpen(false)}
-              jobCardId={jobCard.id}
+              jobCard={jobCard}
               currentQty={orderedQty}
             />
           )}

@@ -54,6 +54,10 @@ function toJobCard(api: ApiJobCard): JobCard {
     itemId: String(api.item_id),
     itemName: api.item_name ?? '',
     itemRevision: api.item_revision ?? undefined,
+    salesOrderLineId: api.sales_order_line_id ? String(api.sales_order_line_id) : undefined,
+    salesOrderNumber: api.sales_order_number ?? undefined,
+    salesOrderLineQty:
+      api.sales_order_line_qty != null ? Number(api.sales_order_line_qty) : undefined,
     orderedQty: Number(api.ordered_qty),
     manufacturingRoute: ROUTE_BY_CODE[api.manufacturing_route] ?? 'standard',
     outputLocationId: String(api.output_location_id),
@@ -131,6 +135,12 @@ export function useJobCardQtyRevisions(jobCardId: string | undefined) {
         id: String(r.id),
         oldQty: Number(r.old_qty),
         newQty: Number(r.new_qty),
+        salesOrderChange: r.sales_order_changed
+          ? {
+              from: r.old_sales_order_number ?? undefined,
+              to: r.new_sales_order_number ?? undefined,
+            }
+          : undefined,
         reason: r.reason,
         revisedAt: r.revised_at,
       })),
@@ -143,8 +153,24 @@ export function useJobCardQtyRevisions(jobCardId: string | undefined) {
 export function useReviseJobCardQty(jobCardId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: { newQty: number; reason: string }) =>
-      createQtyRevision(Number(jobCardId), { new_qty: payload.newQty, reason: payload.reason }),
+    /** salesOrderLineId: leave out to keep the link, null to remove it. */
+    mutationFn: async (payload: {
+      newQty: number
+      salesOrderLineId?: string | null
+      reason: string
+    }) =>
+      (
+        await createQtyRevision(Number(jobCardId), {
+          new_qty: payload.newQty,
+          reason: payload.reason,
+          ...(payload.salesOrderLineId !== undefined
+            ? {
+                sales_order_line_id:
+                  payload.salesOrderLineId === null ? null : Number(payload.salesOrderLineId),
+              }
+            : {}),
+        })
+      ).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] }),
   })
 }

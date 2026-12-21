@@ -1,6 +1,8 @@
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   Alert,
   App,
+  Button,
   Col,
   DatePicker,
   Form,
@@ -25,7 +27,7 @@ import { useEmployees } from '@/modules/hr/hooks/useEmployees'
 import { useFinishedGoodLookup } from '@/modules/masters/hooks/useFinishedGoods'
 import { useMachines } from '@/modules/masters/hooks/useMachines'
 import { useMaterialGrades } from '@/modules/masters/hooks/useMaterialGrades'
-import type { FurnaceHeat, FurnaceHeatReadings } from '@/types/production'
+import type { FurnaceHeat, FurnaceHeatLine, FurnaceHeatReadings } from '@/types/production'
 import { timeGap, usePouringStatus, useSaveFurnaceHeat } from '../hooks/useFurnaceLogs'
 
 const TIME_FORMAT = 'HH:mm'
@@ -43,9 +45,13 @@ type FormValues = Omit<FurnaceHeatReadings, TimeField> &
 
 const toTime = (value?: string) => (value ? dayjs(`2000-01-01T${value}`) : undefined)
 
+/** A new heat starts with one empty item row to fill in. */
+const EMPTY_LINES = [{}]
+
 function toFormValues(heat: FurnaceHeat): FormValues {
   return {
     ...heat,
+    lines: heat.lines?.length ? heat.lines : EMPTY_LINES,
     logDate: dayjs(heat.logDate),
     loadingTime: toTime(heat.loadingTime),
     heatingTime: toTime(heat.heatingTime),
@@ -79,6 +85,30 @@ const POURING_COLUMNS: TableColumnsType<PouringRow> = [
   { title: 'Pending', dataIndex: 'pendingQty', key: 'pendingQty', align: 'right' },
 ]
 
+/** Job cards with qty still waiting at Pouring for one item picked on the heat. */
+const PouringStatusFor: FC<{ itemId: string; itemLabel: string }> = ({ itemId, itemLabel }) => {
+  const { data: pouringStatus } = usePouringStatus(itemId)
+  if (!pouringStatus) return null
+  return pouringStatus.length ? (
+    <DataTable
+      title={() => `Pending at Pouring — ${itemLabel}`}
+      columns={POURING_COLUMNS}
+      dataSource={pouringStatus}
+      rowKey="jobCardId"
+      pagination={false}
+      size="small"
+      style={{ marginBottom: 16 }}
+    />
+  ) : (
+    <Alert
+      type="warning"
+      showIcon
+      style={{ marginBottom: 16 }}
+      message={`No in-progress job card has qty pending at Pouring for ${itemLabel}`}
+    />
+  )
+}
+
 export interface FurnaceHeatDrawerProps {
   open: boolean
   /** The heat being edited; omit to add a new one. */
@@ -105,11 +135,14 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
     saved: savedLabels([[heat?.gradeId, heat?.gradeName]]),
   })
   const { data: items, select: itemsSelect } = usePagedLookup(useFinishedGoodLookup, {
-    saved: savedLabels([[heat?.itemId, heat?.itemName]]),
+    saved: savedLabels((heat?.lines ?? []).map(line => [line.itemId, line.itemName] as const)),
   })
 
-  const itemId = Form.useWatch('itemId', form)
-  const { data: pouringStatus } = usePouringStatus(itemId)
+  // Every distinct item picked on the heat's rows, for the Pouring status below.
+  const lines = Form.useWatch('lines', form) as FurnaceHeatLine[] | undefined
+  const pickedItemIds = [
+    ...new Set((lines ?? []).map(line => line?.itemId).filter((id): id is string => !!id)),
+  ]
 
   const loading = Form.useWatch('loadingTime', form)?.format(TIME_FORMAT)
   const heating = Form.useWatch('heatingTime', form)?.format(TIME_FORMAT)
@@ -124,6 +157,10 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
   const employeeOptions = employees.map(e => ({ label: e.fullName, value: e.id }))
   const gradeOptions = grades.map(g => ({ label: g.material_grade, value: String(g.id) }))
   const itemOptions = items.map(i => ({ label: `${i.code} — ${i.name}`, value: i.id }))
+  const itemLabel = (id: string) =>
+    itemOptions.find(option => option.value === id)?.label ??
+    heat?.lines?.find(line => line.itemId === id)?.itemName ??
+    'this item'
 
   useEffect(() => {
     if (!open) return
@@ -179,7 +216,7 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
       submitting={isPending}
       submitText={heat ? 'Save Heat' : 'Add Heat'}
     >
-      <Form form={form} layout="vertical" initialValues={{ logDate: dayjs() }}>
+      <Form form={form} layout="vertical" initialValues={{ logDate: dayjs(), lines: EMPTY_LINES }}>
         <FormSection title="Sheet">
           <Row gutter={16}>
             {/* Date + furnace pick the day's sheet the heat sits on, so they are
@@ -240,25 +277,62 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
         </FormSection>
 
         <FormSection title="Heat">
-          <Row gutter={16}>
-            <Col xs={24} sm={14}>
-              <Form.Item label="Item Name / No." name="itemId">
-                <Select
-                  allowClear
-                  showSearch
-                  placeholder="Select item"
-                  {...itemsSelect}
-                  options={itemOptions}
-                  filterOption={searchFilter}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={10}>
-              <Form.Item label="Heat Code" name="heatCode">
-                <Input maxLength={100} placeholder="Heat code" />
-              </Form.Item>
-            </Col>
-          </Row>
+          {/* One heat can be poured into several items, each with its own heat
+              code and mould boxes. The readings below are for the whole heat. */}
+          <Form.List name="lines">
+            {(fields, { add, remove }) => (
+              <>
+                {fields.map(field => (
+                  <Row gutter={16} key={field.key} align="bottom">
+                    <Col xs={24} sm={10}>
+                      <Form.Item label="Item Name / No." name={[field.name, 'itemId']}>
+                        <Select
+                          allowClear
+                          showSearch
+                          placeholder="Select item"
+                          {...itemsSelect}
+                          options={itemOptions}
+                          filterOption={searchFilter}
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} sm={6}>
+                      <Form.Item label="Heat Code" name={[field.name, 'heatCode']}>
+                        <Input maxLength={100} placeholder="Heat code" />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={20} sm={6}>
+                      <Form.Item label="Mould Box Nos." name={[field.name, 'mouldBoxNos']}>
+                        <Input maxLength={150} placeholder="e.g. 12, 13, 14" />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={4} sm={2}>
+                      <Form.Item>
+                        <Button
+                          type="text"
+                          danger
+                          icon={<DeleteOutlined />}
+                          aria-label="Remove item row"
+                          onClick={() => remove(field.name)}
+                        />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                ))}
+                <Button
+                  type="dashed"
+                  icon={<PlusOutlined />}
+                  onClick={() => add({})}
+                  style={{ width: '100%', marginBottom: 16 }}
+                >
+                  Add Item
+                </Button>
+              </>
+            )}
+          </Form.List>
+          {pickedItemIds.map(id => (
+            <PouringStatusFor key={id} itemId={id} itemLabel={itemLabel(id)} />
+          ))}
         </FormSection>
 
         <FormSection title="Melting Quantity, %">
@@ -282,34 +356,9 @@ const FurnaceHeatDrawerInner: FC<FurnaceHeatDrawerProps> = ({ open, heat, onClos
           </Row>
         </FormSection>
 
-        <FormSection title="Moulding & Timings">
-          {itemId &&
-            pouringStatus &&
-            (pouringStatus.length ? (
-              <DataTable
-                title={() => 'Pending at Pouring for this item'}
-                columns={POURING_COLUMNS}
-                dataSource={pouringStatus}
-                rowKey="jobCardId"
-                pagination={false}
-                size="small"
-                style={{ marginBottom: 16 }}
-              />
-            ) : (
-              <Alert
-                type="warning"
-                showIcon
-                style={{ marginBottom: 16 }}
-                message="No in-progress job card has qty pending at Pouring for this item"
-              />
-            ))}
+        <FormSection title="Timings & Remarks">
           <Row gutter={16}>
-            <Col xs={24} sm={12}>
-              <Form.Item label="Mould Box Nos." name="mouldBoxNos">
-                <Input maxLength={150} placeholder="e.g. 12, 13, 14" />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
+            <Col xs={24}>
               <Form.Item label="Remarks" name="remarks">
                 <Input maxLength={255} />
               </Form.Item>

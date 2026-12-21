@@ -62,3 +62,6 @@ export function deleteFurnaceLogItem(logId: number, itemId: number): Promise<voi
 }
 
 export const furnaceLogPdfPath = (logId: number | string) => `/api/v1/furnace-logs/${logId}/pdf`
+
+/** One sheet for any heats picked on the list; ids go as a comma list (`ids=12,15`). */
+export const furnaceHeatsPdfPath = '/api/v1/furnace-logs/heats/pdf'

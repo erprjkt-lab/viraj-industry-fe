@@ -80,6 +80,13 @@ const getColumns = (onOpen: (record: JobCard) => void): TableColumnsType<JobCard
     ),
   },
   { title: 'Party', dataIndex: 'partyName', key: 'partyName', render: name => name || '—' },
+  {
+    title: 'Sales Order',
+    dataIndex: 'salesOrderNumber',
+    key: 'salesOrderNumber',
+    width: 130,
+    render: number => number || '—',
+  },
   { title: 'Ordered Qty', dataIndex: 'orderedQty', key: 'orderedQty', width: 110 },
   {
     title: 'Target Date',
@@ -300,7 +307,7 @@ export const JobCardList: FC = () => {
             },
             {
               key: 'edit-qty',
-              label: 'Edit Qty',
+              label: 'Edit Qty / Sales Order',
               icon: <EditOutlined />,
               variant: 'primary',
               // Same rule as ERP-BE: a completed/closed card's qty is final.
@@ -321,7 +328,7 @@ export const JobCardList: FC = () => {
         <EditJobCardQtyModal
           open
           onClose={() => setEditingQty(undefined)}
-          jobCardId={editingQty.id}
+          jobCard={editingQty}
           currentQty={editingQty.orderedQty}
         />
       )}

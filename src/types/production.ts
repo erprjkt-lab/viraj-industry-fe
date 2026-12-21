@@ -181,6 +181,8 @@ export interface JobCardQtyRevision {
   id: string
   oldQty: number
   newQty: number
+  /** Set when the revision also added, changed or removed the sales order link. */
+  salesOrderChange?: { from?: string; to?: string }
   reason: string
   revisedAt: string | null
 }
@@ -195,6 +197,9 @@ export interface JobCard {
   itemId: string
   itemName: string
   itemRevision?: string
+  salesOrderLineId?: string
+  salesOrderNumber?: string
+  salesOrderLineQty?: number
   orderedQty: number
   manufacturingRoute: ManufacturingRoute
   outputLocationId: string
@@ -309,8 +314,18 @@ export interface InspectionParameter {
   status: Status
 }
 
+/** One item a heat was poured into, with its own heat code and mould boxes. */
+export interface FurnaceHeatLine {
+  itemId?: string
+  itemName?: string
+  heatCode?: string
+  mouldBoxNos?: string
+}
+
 /** The readings every heat row carries — one row of the Furnace Log Sheet. */
 export interface FurnaceHeatReadings {
+  /** The items this heat was poured into. itemId / heatCode / mouldBoxNos mirror the first. */
+  lines?: FurnaceHeatLine[]
   itemId?: string
   heatCode?: string
   meltingScrapPct?: number
