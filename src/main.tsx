@@ -99,6 +99,7 @@ for (const root of MASTER_KEY_ROOTS) {
 queryClient.setQueryDefaults(['production', 'processes'], { staleTime: 5 * 60_000 })
 
 console.log('hello')
+console.log('[Claude verify] viraj-industry-fe main.tsx loaded')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
