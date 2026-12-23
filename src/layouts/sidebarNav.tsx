@@ -90,6 +90,7 @@ export const MODULE_PAGES: Record<string, { path: string; label: string }[]> = {
   'sales-orders': [{ path: '/sales/orders', label: 'Sales Orders' }],
   'delivery-challans': [{ path: '/sales/delivery-challans', label: 'Delivery Challans' }],
   'sales-invoices': [{ path: '/sales/invoices', label: 'Sales Invoices' }],
+  'customer-item-prices': [{ path: '/sales/customer-prices', label: 'Customer Price List' }],
 
   stock: [
     { path: '/inventory/stock-balance', label: 'Stock Balance' },

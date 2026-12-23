@@ -92,6 +92,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: '/sales/orders', label: 'Sales Order' },
       { path: '/sales/delivery-challans', label: 'Delivery Challan' },
       { path: '/sales/invoices', label: 'Sales Invoice' },
+      { path: '/sales/customer-prices', label: 'Customer Price List' },
     ],
   },
   {

@@ -89,6 +89,7 @@ const FinishedGoodFormDrawerInner: FC<FinishedGoodFormDrawerProps> = ({
         drawingFileName: finishedGood.drawingFileName,
         materialGradeId: finishedGood.materialGradeId ?? undefined,
         weight: finishedGood.weight,
+        cavity: finishedGood.cavity,
         price: finishedGood.price,
       })
     } else if (!isEdit) {
@@ -138,6 +139,7 @@ const FinishedGoodFormDrawerInner: FC<FinishedGoodFormDrawerProps> = ({
       materialGradeId: values.materialGradeId as string | undefined,
       materialGrade: materialGradeOptions.find(o => o.value === values.materialGradeId)?.label,
       weight: values.weight as number | undefined,
+      cavity: values.cavity as number | undefined,
       price: values.price as number | undefined,
     } satisfies FinishedGoodInput
 
@@ -271,6 +273,13 @@ const FinishedGoodFormDrawerInner: FC<FinishedGoodFormDrawerProps> = ({
               options={materialGradeOptions}
             />
             <FormField label="Weight (kg)" name="weight" fieldType="number" />
+            <FormField
+              label="Cavity"
+              name="cavity"
+              fieldType="number"
+              placeholder="Optional"
+              rules={[{ type: 'integer', min: 1, message: 'Enter a whole number, 1 or more' }]}
+            />
             <FormField label="Price" name="price" fieldType="number" />
           </div>
         </FormSection>

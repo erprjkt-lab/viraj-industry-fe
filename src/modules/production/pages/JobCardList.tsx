@@ -1,4 +1,5 @@
 import {
+  DeleteOutlined,
   EditOutlined,
   EyeOutlined,
   FileExcelOutlined,
@@ -26,6 +27,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { TableActionItem } from '@/components/ui/TableActionBar'
 import type { JobCard, JobCardStatus } from '@/types/production'
 import { EditJobCardQtyModal } from '../components/EditJobCardQtyModal'
+import { isJobCardDeletable, useConfirmDeleteJobCard } from '../hooks/useConfirmDeleteJobCard'
 import { JOB_CARD_STATUS_CODE, useJobCardPage } from '../hooks/useJobCards'
 import { formatDateTime } from '@/utils/date'
 import { DateRangeFilter, dateRangeKey } from '@/components/ui/DateRangeFilter'
@@ -134,7 +136,7 @@ const getColumns = (onOpen: (record: JobCard) => void): TableColumnsType<JobCard
 
 export const JobCardList: FC = () => {
   const navigate = useNavigate()
-  const { canWrite } = usePagePermission()
+  const { canWrite, canDelete } = usePagePermission()
   const [statusFilter, setStatusFilter] = useState<JobCardStatus | typeof ALL_STATUSES>(
     ALL_STATUSES,
   )
@@ -163,7 +165,7 @@ export const JobCardList: FC = () => {
   const status = statusFilter !== ALL_STATUSES ? JOB_CARD_STATUS_CODE[statusFilter] : undefined
   // Date window, filtered on ERP-BE across every page.
   const [dates, setDates] = useState<DateRangeParams>({})
-  const { page, pageSize, paginationProps } = useServerPagination(
+  const { page, pageSize, setPage, paginationProps } = useServerPagination(
     20,
     `${status}|${term}|${itemId}|${partyId}|${dateRangeKey(dates)}`,
   )
@@ -176,6 +178,11 @@ export const JobCardList: FC = () => {
     to_date: dates.toDate,
   }
   const { data: jobCards, meta, isLoading } = useJobCardPage(filters, page, pageSize)
+
+  // Deleting the last row of the last page would leave an empty page behind.
+  const confirmDelete = useConfirmDeleteJobCard(() => {
+    if (jobCards.length === 1 && page > 1) setPage(page - 1)
+  })
 
   // Exports what the list is filtered to right now, every page of it.
   const { message } = App.useApp()
@@ -313,6 +320,15 @@ export const JobCardList: FC = () => {
               // Same rule as ERP-BE: a completed/closed card's qty is final.
               hidden: !canWrite || record.status === 'completed' || record.status === 'closed',
               onClick: () => setEditingQty(record),
+            },
+            {
+              key: 'delete',
+              label: 'Delete',
+              icon: <DeleteOutlined />,
+              variant: 'danger',
+              danger: true,
+              hidden: !canDelete || !isJobCardDeletable(record),
+              onClick: () => confirmDelete(record),
             },
           ]}
           dataSource={jobCards}

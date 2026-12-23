@@ -109,6 +109,7 @@ export interface FinishedGood extends BaseEntity {
   materialGradeId?: ID | null
   materialGrade?: string
   weight?: number
+  cavity?: number
   price?: number
   batchTracking?: boolean
   heatTracking?: boolean

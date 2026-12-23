@@ -83,6 +83,7 @@ export const FinishedGoodForm: FC = () => {
         drawingFileName: finishedGood.drawingFileName,
         materialGradeId: finishedGood.materialGradeId ?? undefined,
         weight: finishedGood.weight,
+        cavity: finishedGood.cavity,
         price: finishedGood.price,
       })
     }
@@ -118,6 +119,7 @@ export const FinishedGoodForm: FC = () => {
       materialGradeId: values.materialGradeId as string | undefined,
       materialGrade: materialGradeOptions.find(o => o.value === values.materialGradeId)?.label,
       weight: values.weight as number | undefined,
+      cavity: values.cavity as number | undefined,
       price: values.price as number | undefined,
     } satisfies FinishedGoodInput
 
@@ -295,6 +297,15 @@ export const FinishedGoodForm: FC = () => {
               </Col>
               <Col xs={24} sm={12} md={12}>
                 <FormField label="Weight (kg)" name="weight" fieldType="number" />
+              </Col>
+              <Col xs={24} sm={12} md={12}>
+                <FormField
+                  label="Cavity"
+                  name="cavity"
+                  fieldType="number"
+                  placeholder="Optional"
+                  rules={[{ type: 'integer', min: 1, message: 'Enter a whole number, 1 or more' }]}
+                />
               </Col>
               <Col xs={24} sm={12} md={12}>
                 <FormField label="Price" name="price" fieldType="number" />

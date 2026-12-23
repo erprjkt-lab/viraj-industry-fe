@@ -2,7 +2,7 @@ import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import { App, Alert, Button, Card, Col, Form, Row, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import type { FC } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePagePermission } from '@/hooks/usePagePermission'
 import { FormField } from '@/components/ui/FormField'
@@ -12,6 +12,7 @@ import { useCustomers } from '@/modules/masters/hooks/useCustomers'
 import { useFinishedGoods } from '@/modules/masters/hooks/useFinishedGoods'
 import { useLocations } from '@/modules/inventory/hooks/useLocations'
 import { useSalesOrderItems } from '@/modules/sales/hooks/useSalesOrders'
+import type { SalesOrderItemRow } from '@/types/sales'
 import { MANUFACTURING_ROUTE_CODE, useCreateJobCard } from '../hooks/useJobCards'
 import { useItemProcessRoute } from '../hooks/useItemProcessRoute'
 import { useProcesses } from '../hooks/useProcesses'
@@ -24,6 +25,12 @@ const ROUTE_TYPE_OPTIONS = [
   { label: 'Rework', value: 'rework' },
   { label: 'Sample', value: 'sample' },
 ]
+
+/** What the picker shows for a line: how much of it is still without a job card. */
+const salesOrderQtyLabel = ({ qty, remainingQty }: SalesOrderItemRow) => {
+  if (remainingQty === undefined) return `Qty: ${qty}`
+  return remainingQty > 0 ? `Pending: ${remainingQty} of ${qty}` : `Fully covered: ${qty}`
+}
 
 interface RouteStepValue {
   processId?: string
@@ -75,7 +82,29 @@ export const JobCardForm: FC = () => {
     status: 'CONFIRMED',
     perPage: salesOrderLineLookup.perPage,
     search: salesOrderLineLookup.search,
+    withJobCardQty: true,
   })
+  // Kept apart from the list, which a later search may narrow past the pick.
+  const [pickedLine, setPickedLine] = useState<SalesOrderItemRow>()
+  const orderedQty = Form.useWatch('orderedQty', form) as number | undefined
+  const remainingQty = pickedLine?.remainingQty
+  // Warns only: making extra against an order is allowed.
+  const overRemaining = remainingQty !== undefined && Number(orderedQty ?? 0) > remainingQty
+
+  const handleValuesChange = (changed: Partial<JobCardFormValues>) => {
+    if ('itemId' in changed && pickedLine) {
+      // The qty came from the old item's sales order.
+      setPickedLine(undefined)
+      form.setFieldValue('orderedQty', undefined)
+    }
+    if (changed.salesOrderLineId) {
+      const line = salesOrderLines.find(row => row.id === changed.salesOrderLineId)
+      setPickedLine(line)
+      if (line?.remainingQty !== undefined) {
+        form.setFieldValue('orderedQty', line.remainingQty || undefined)
+      }
+    }
+  }
 
   // The line list is item-scoped, so a stale selection from a previous item
   // would otherwise be submitted against the new one.
@@ -94,7 +123,7 @@ export const JobCardForm: FC = () => {
   // flat sales-order-items listing instead, narrowed to the item chosen above
   // and to CONFIRMED orders (DRAFT isn't committed; CLOSED/CANCELLED are done).
   const salesOrderLineOptions = salesOrderLines.map(line => ({
-    label: `${line.orderNumber} · ${line.partyName ?? ''} (Qty: ${line.qty})`,
+    label: `${line.orderNumber} · ${line.partyName ?? ''} (${salesOrderQtyLabel(line)})`,
     value: line.id,
   }))
 
@@ -156,6 +185,7 @@ export const JobCardForm: FC = () => {
           form={form}
           layout="vertical"
           onFinish={handleFinish}
+          onValuesChange={handleValuesChange}
           initialValues={{
             jobCardDate: dayjs(),
             manufacturingRoute: 'standard',
@@ -220,6 +250,14 @@ export const JobCardForm: FC = () => {
                   name="orderedQty"
                   fieldType="number"
                   rules={[{ required: true, message: 'Ordered quantity is required' }]}
+                  validateStatus={overRemaining ? 'warning' : undefined}
+                  extra={
+                    remainingQty === undefined
+                      ? undefined
+                      : overRemaining
+                        ? `More than the ${remainingQty} pending on ${pickedLine?.orderNumber}. You can still save.`
+                        : `${remainingQty} of ${pickedLine?.qty} pending on ${pickedLine?.orderNumber}`
+                  }
                 />
               </Col>
               <Col xs={24} sm={12} md={12}>

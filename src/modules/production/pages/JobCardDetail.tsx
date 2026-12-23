@@ -51,6 +51,7 @@ import { ReceiveProductionModal } from '../components/ReceiveProductionModal'
 import { RequestOutsourceModal } from '../components/RequestOutsourceModal'
 import { ReturnMaterialModal } from '../components/ReturnMaterialModal'
 import { useChallanRequestsForJobCard } from '../hooks/useChallanRequests'
+import { isJobCardDeletable, useConfirmDeleteJobCard } from '../hooks/useConfirmDeleteJobCard'
 import { useItemBom } from '../hooks/useItemBom'
 import { useChallansForJobCard } from '../hooks/useJobCardChallans'
 import { useJobCard, useJobCardQtyRevisions, useUndoQtyRevision } from '../hooks/useJobCards'
@@ -151,6 +152,9 @@ export const JobCardDetail: FC = () => {
     isSuccess: receiptsLoaded,
   } = useProductionReceipts(id, detailTab === 'receipts' || drawer === 'receive')
   const { data: bomLines = [] } = useItemBom(jobCard?.itemId, false)
+  const confirmDeleteJobCard = useConfirmDeleteJobCard(() =>
+    navigate('/production/work-orders', { replace: true }),
+  )
   const { mutateAsync: removeLog } = useDeleteProcessLog(id)
   const { mutateAsync: removeMovement } = useDeleteMovement(id)
   const { mutateAsync: removeAcceptance } = useDeleteAcceptance(id)
@@ -832,6 +836,15 @@ export const JobCardDetail: FC = () => {
                 </Button>
               </Tooltip>
             )}
+            {jobCard && canDelete && isJobCardDeletable(jobCard) && (
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => confirmDeleteJobCard(jobCard)}
+              >
+                Delete
+              </Button>
+            )}
           </Space>
         }
       />
@@ -884,6 +897,7 @@ export const JobCardDetail: FC = () => {
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 28px' }}>
           <MetaItem label="Item" value={jobCard?.itemName} />
+          <MetaItem label="Cavity" value={jobCard?.itemCavity?.toString()} />
           <MetaItem label="Party" value={jobCard?.partyName} />
           <MetaItem
             label="Sales Order"

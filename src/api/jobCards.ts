@@ -32,6 +32,12 @@ export function createJobCard(payload: CreateJobCardPayload): Promise<ApiEnvelop
   return apiRequest('/api/v1/job-cards', { method: 'POST', body: payload })
 }
 
+/** Draft cards only; ERP-BE refuses while material, a challan etc. is still on the card,
+ *  with a message naming what to undo first. */
+export function deleteJobCard(id: number): Promise<void> {
+  return apiRequest(`/api/v1/job-cards/${id}`, { method: 'DELETE' })
+}
+
 export function listQtyRevisions(jobCardId: number): Promise<ApiEnvelope<ApiJobCardQtyRevision[]>> {
   return apiRequest(`/api/v1/job-cards/${jobCardId}/qty-revisions`)
 }

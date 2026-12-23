@@ -203,6 +203,8 @@ export interface ApiItemMaster {
   material_grade: number | null
   material_grade_name?: string | null
   weight: number | null
+  /** Absent from an ERP-BE without the column. */
+  cavity?: number | null
   // Raw Material fields
   material_type: string | null
   shape: string | null
@@ -262,6 +264,7 @@ export interface ItemMasterPayload {
   drawing_file?: string
   material_grade?: number | null
   weight?: number
+  cavity?: number | null
   material_type?: string
   shape?: string
   diameter?: number

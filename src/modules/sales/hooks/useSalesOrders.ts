@@ -243,6 +243,7 @@ function toSalesOrderItemRow(api: ApiSalesOrderItemRow): SalesOrderItemRow {
     rate: Number(api.rate),
     lineTotal: Number(api.line_total),
     committedDate: api.committed_date ?? undefined,
+    remainingQty: api.remaining_qty,
   }
 }
 

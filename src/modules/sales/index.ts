@@ -16,3 +16,5 @@ export { DeliveryChallanDetail } from './pages/DeliveryChallanDetail'
 
 export { SalesInvoiceList } from './pages/SalesInvoiceList'
 export { SalesInvoiceDetail } from './pages/SalesInvoiceDetail'
+
+export { CustomerPriceList } from './pages/CustomerPriceList'

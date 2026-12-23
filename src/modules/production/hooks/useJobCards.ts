@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import {
   createJobCard,
   createQtyRevision,
+  deleteJobCard,
   deleteQtyRevision,
   getJobCard,
   listJobCards,
@@ -53,6 +55,7 @@ function toJobCard(api: ApiJobCard): JobCard {
     partyName: api.party_name ?? undefined,
     itemId: String(api.item_id),
     itemName: api.item_name ?? '',
+    itemCavity: api.item_cavity ?? undefined,
     itemRevision: api.item_revision ?? undefined,
     salesOrderLineId: api.sales_order_line_id ? String(api.sales_order_line_id) : undefined,
     salesOrderNumber: api.sales_order_number ?? undefined,
@@ -110,11 +113,36 @@ export function useJobCard(id: string | undefined) {
   return { ...query, data: query.data, isLoading: query.isLoading }
 }
 
+/** Job cards count against the sales order line they're linked to. */
+const refreshSalesOrderQty = (queryClient: QueryClient) => {
+  queryClient.invalidateQueries({ queryKey: ['sales-orders', 'items'] })
+  queryClient.invalidateQueries({ queryKey: ['sales-orders', 'production-status'] })
+}
+
 export function useCreateJobCard() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: CreateJobCardPayload) => createJobCard(payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] })
+      refreshSalesOrderQty(queryClient)
+    },
+  })
+}
+
+export function useDeleteJobCard() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteJobCard(Number(id)),
+    onSuccess: (_, id) => {
+      // Everything but the deleted card itself: its own page may still be open,
+      // and refetching it would only return a 404.
+      queryClient.invalidateQueries({
+        queryKey: ['production', 'jobCards'],
+        predicate: query => query.queryKey[2] !== id,
+      })
+      refreshSalesOrderQty(queryClient)
+    },
   })
 }
 
@@ -171,7 +199,10 @@ export function useReviseJobCardQty(jobCardId: string) {
             : {}),
         })
       ).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] })
+      refreshSalesOrderQty(queryClient)
+    },
   })
 }
 
@@ -179,6 +210,9 @@ export function useUndoQtyRevision() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (revisionId: string) => deleteQtyRevision(Number(revisionId)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] })
+      refreshSalesOrderQty(queryClient)
+    },
   })
 }

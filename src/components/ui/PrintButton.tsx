@@ -15,10 +15,10 @@ export interface PrintButtonProps
 }
 
 /**
- * Prints an ERP-BE document or label. The PDF is saved rather than opened in a
- * tab: the file arrives as a blob behind an Authorization header, and a blob
- * URL opened from an async handler is what popup blockers stop. The browser's
- * own viewer is one click from printing it.
+ * Prints an ERP-BE document or label. By default the PDF is saved; with
+ * `direct` the print dialog opens on it and nothing is saved. It is never
+ * opened in a tab: the file arrives as a blob behind an Authorization header,
+ * and a blob URL opened from an async handler is what popup blockers stop.
  */
 export const PrintButton: FC<PrintButtonProps> = ({
   path,
@@ -26,10 +26,11 @@ export const PrintButton: FC<PrintButtonProps> = ({
   query,
   label = 'Print',
   printKey,
+  direct,
   ...buttonProps
 }) => {
   const { print, isPrinting } = usePdfDownload()
-  const target = { path, fileName, query, key: printKey }
+  const target = { path, fileName, query, key: printKey, direct }
 
   return (
     <Button
