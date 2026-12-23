@@ -68,6 +68,8 @@ export interface SalesOrderItemListParams extends ItemListParams {
   itemId?: string
   partyId?: string
   salesOrderId?: string
+  /** Adds each line's job card quantities, `remaining_qty` among them. */
+  withJobCardQty?: boolean
 }
 
 const itemListQuery = (params: SalesOrderItemListParams) => ({
@@ -79,6 +81,7 @@ const itemListQuery = (params: SalesOrderItemListParams) => ({
   ...(params.partyId ? { party_id: params.partyId } : {}),
   ...(params.salesOrderId ? { sales_order_id: params.salesOrderId } : {}),
   ...(params.search ? { search: params.search } : {}),
+  ...(params.withJobCardQty ? { with_job_card_qty: 1 } : {}),
 })
 
 // Flat one-row-per-order-line listing (joined with order, customer, item and UOM).

@@ -196,6 +196,7 @@ export interface JobCard {
   partyName?: string
   itemId: string
   itemName: string
+  itemCavity?: number
   itemRevision?: string
   salesOrderLineId?: string
   salesOrderNumber?: string

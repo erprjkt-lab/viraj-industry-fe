@@ -299,6 +299,7 @@ export const OutsourceList = () => {
         fileName: challan.challanNumber,
         label: 'Print Challan',
         key: `challan-${challan.id}`,
+        direct: true,
       }),
       {
         key: 'accept',

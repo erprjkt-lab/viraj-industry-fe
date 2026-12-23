@@ -215,6 +215,8 @@ export interface SalesOrderItemRow {
   rate: number
   lineTotal: number
   committedDate?: string
+  /** Still to be put on a new job card; only when asked for (withJobCardQty). */
+  remainingQty?: number
 }
 
 /** A sales order line with how far its linked job cards have got. */
@@ -318,4 +320,23 @@ export interface SalesInvoiceItemRow {
   qty: number
   rate: number
   lineTotal: number
+}
+
+export type CustomerPriceStatus = 'upcoming' | 'current' | 'old'
+
+/** One entry in a customer's price history for an item. */
+export interface CustomerItemPrice {
+  id: ID
+  partyId: ID
+  partyName?: string
+  itemId: ID
+  itemCode?: string
+  itemName?: string
+  rate: number
+  effectiveFrom: string
+  effectiveTo?: string
+  status: CustomerPriceStatus
+  /** Only the newest entry can be edited or deleted. */
+  isLatest: boolean
+  remark?: string
 }

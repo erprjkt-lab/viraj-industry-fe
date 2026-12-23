@@ -52,6 +52,7 @@ function toFinishedGood(
       api.material_grade_name ??
       (materialGradeId ? materialGradesById.get(materialGradeId)?.material_grade : undefined),
     weight: api.weight ?? undefined,
+    cavity: api.cavity ?? undefined,
     price: api.price ?? undefined,
     batchTracking: api.batch_tracking,
     heatTracking: api.heat_tracking,
@@ -82,6 +83,8 @@ function toPayload(input: Partial<FinishedGoodInput>) {
     drawing_file: input.drawingFileName,
     material_grade: input.materialGradeId ? Number(input.materialGradeId) : null,
     weight: input.weight,
+    // null, not undefined: emptying the field has to clear it.
+    cavity: input.cavity ?? null,
     price: input.price,
   }
 }
@@ -166,6 +169,8 @@ export function useUpdateFinishedGood() {
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['finishedGoods'] })
       queryClient.invalidateQueries({ queryKey: ['finishedGoods', variables.id] })
+      // Job cards show the item's name and cavity.
+      queryClient.invalidateQueries({ queryKey: ['production', 'jobCards'] })
       queryClient.invalidateQueries({ queryKey: ['procurementItems'] })
     },
   })

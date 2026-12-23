@@ -123,6 +123,8 @@ export interface ApiJobCard {
   party_name: string | null
   item_id: number
   item_name: string | null
+  /** The finished good's current cavity. */
+  item_cavity?: number | null
   item_revision: string | null
   sales_order_line_id: number | null
   /** Present when ERP-BE loaded the linked line (list and show both do). */

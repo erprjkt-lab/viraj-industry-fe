@@ -88,7 +88,9 @@ const getChallanActions = (record: DeliveryChallanItemRow, a: RowActions): Table
   a.pdf.item({
     path: `/api/v1/delivery-challans/${record.deliveryChallanId}/pdf`,
     fileName: record.challanNumber,
+    label: 'Print Challan',
     key: record.deliveryChallanId,
+    direct: true,
   }),
   {
     key: 'cancel',

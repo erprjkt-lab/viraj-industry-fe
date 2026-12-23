@@ -5,6 +5,7 @@ import {
   ApiRequestError,
   downloadPdf,
   getErrorMessage,
+  printPdf,
   _reset401Cooldown,
   _resetThrottle,
 } from './client'
@@ -275,6 +276,68 @@ describe('request throttling', () => {
     // 2 requests + 1 retry of the rate-limited one, not 2 x 3 independent retries.
     expect(calls).toBe(3)
     expect(started[started.length - 1] - started[0]).toBeGreaterThanOrEqual(10)
+  })
+})
+
+describe('printPdf', () => {
+  const stubPdfFetch = () =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, blob: async () => new Blob(['%PDF']) })),
+    )
+
+  beforeEach(() => {
+    _reset401Cooldown()
+    _resetThrottle()
+    useAuthStore.getState().setToken('test-token')
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('about:blank')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    document.querySelectorAll('iframe').forEach(frame => frame.remove())
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  /** Loads the frame as a browser would, with a print() we can watch. */
+  const stubFrame = (print: () => void) => {
+    const append = document.body.appendChild.bind(document.body)
+    vi.spyOn(document.body, 'appendChild').mockImplementation(node => {
+      const added = append(node)
+      if (node instanceof HTMLIFrameElement) {
+        Object.defineProperty(node, 'contentWindow', { value: { focus: vi.fn(), print } })
+        node.onload?.(new Event('load'))
+      }
+      return added
+    })
+  }
+
+  it('opens the print dialog and saves nothing', async () => {
+    stubPdfFetch()
+    const print = vi.fn()
+    stubFrame(print)
+    const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    await printPdf('/api/v1/challans/20/pdf', 'JCC-0020')
+    await printPdf('/api/v1/challans/20/pdf', 'JCC-0020')
+
+    expect(print).toHaveBeenCalledTimes(2)
+    expect(save).not.toHaveBeenCalled()
+    // The previous print's frame is cleared, not piled up.
+    expect(document.querySelectorAll('iframe')).toHaveLength(1)
+  })
+
+  it('saves the PDF where the browser refuses to print it', async () => {
+    stubPdfFetch()
+    stubFrame(() => {
+      throw new Error('blocked')
+    })
+    const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    await printPdf('/api/v1/challans/20/pdf', 'JCC-0020')
+
+    expect(save).toHaveBeenCalledTimes(1)
   })
 })
 

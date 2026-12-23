@@ -354,10 +354,13 @@ export interface ApiSalesOrderItemRow {
   line_total: number | string
   committed_date: string | null
   item_remark: string | null
-  /** Only on GET /sales-order-items/production-status, over the job cards
-   *  created against this line. */
+  /** Over the job cards created against this line. Only on
+   *  GET /sales-order-items/production-status, or with `with_job_card_qty`. */
   job_card_qty?: number
   not_started_qty?: number
+  /** Still to be put on a new job card. Open cards count for all they were
+   *  raised for, finished ones only for what they made. */
+  remaining_qty?: number
   produced_qty?: number
   pending_qty?: number
 }
@@ -521,4 +524,36 @@ export interface ApiSalesInvoiceItemRow {
   tax_amount: number | string | null
   line_total: number | string
   item_remark: string | null
+}
+
+// ── Customer price list ─────────────────────────────────────────────────────
+
+export type ApiCustomerPriceStatus = 'upcoming' | 'current' | 'old'
+
+export interface ApiCustomerItemPrice {
+  id: number
+  party_id: number
+  party_name: string | null
+  item_id: number
+  item_code: string | null
+  item_name: string | null
+  rate: number | string
+  effective_from: string
+  /** The day before the next price starts; null while there is no next price. */
+  effective_to: string | null
+  price_status: ApiCustomerPriceStatus
+  /** ERP-BE only lets the newest price of a customer + item change. */
+  is_latest: boolean
+  remark: string | null
+}
+
+export interface CustomerItemPriceUpdatePayload {
+  rate: number
+  effective_from: string
+  remark: string | null
+}
+
+export interface CustomerItemPricePayload extends CustomerItemPriceUpdatePayload {
+  party_id: number
+  item_id: number
 }

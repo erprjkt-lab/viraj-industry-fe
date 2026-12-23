@@ -141,6 +141,8 @@ export const DeliveryChallanDetail: FC = () => {
             <PrintButton
               path={`/api/v1/delivery-challans/${challan.id}/pdf`}
               fileName={challan.challanNumber}
+              label="Print Challan"
+              direct
             />
             {canModify && (
               <Button

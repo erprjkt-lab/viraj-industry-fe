@@ -1,7 +1,7 @@
 import { PrinterOutlined } from '@ant-design/icons'
 import { App } from 'antd'
 import { useState } from 'react'
-import { downloadPdf, getErrorMessage } from '@/api/client'
+import { downloadPdf, getErrorMessage, printPdf } from '@/api/client'
 import type { TableActionItem } from '@/components/ui/TableActionBar'
 
 export type PdfQuery = Record<string, string | number | boolean | undefined>
@@ -16,6 +16,8 @@ export interface PrintTarget {
   /** Identifies the row that is printing, so only its own button spins.
    *  Defaults to `path`, which is already unique per document. */
   key?: string
+  /** Open the print dialog straight away instead of saving the PDF. */
+  direct?: boolean
 }
 
 /**
@@ -27,10 +29,10 @@ export function usePdfDownload() {
   const { message } = App.useApp()
   const [printingKey, setPrintingKey] = useState<string>()
 
-  const print = async ({ path, fileName, query, key = path }: PrintTarget) => {
+  const print = async ({ path, fileName, query, key = path, direct }: PrintTarget) => {
     setPrintingKey(key)
     try {
-      await downloadPdf(path, fileName, query)
+      await (direct ? printPdf : downloadPdf)(path, fileName, query)
     } catch (error) {
       message.error(getErrorMessage(error))
     } finally {

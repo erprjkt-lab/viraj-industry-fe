@@ -184,20 +184,14 @@ function toApiError(response: Response, payload: unknown): ApiRequestError {
   return new ApiRequestError(message, response.status, fieldErrors)
 }
 
-/** Fetches one of ERP-BE's file endpoints (PDF, CSV export) and hands the
- * browser the file.
+/** Fetches one of ERP-BE's file endpoints (PDF, CSV export).
  *
  * The response is a binary stream rather than JSON, so it cannot go through
  * apiRequest — but it takes the same auth header and the same in-flight gate,
  * because a sheet of shop-floor labels printed row by row bursts exactly like
  * any other fan-out the WAF objects to.
  */
-export async function downloadFile(
-  path: string,
-  /** Including the extension, e.g. `stock-ledger-2026-11-29.csv`. */
-  fileName: string,
-  query?: Record<string, QueryValue>,
-): Promise<void> {
+async function fetchFile(path: string, query?: Record<string, QueryValue>): Promise<Blob> {
   const token = useAuthStore.getState().token
   const response = await throttledFetch(buildUrl(path, query), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -208,7 +202,11 @@ export async function downloadFile(
     throw toApiError(response, isJson ? await response.json().catch(() => undefined) : undefined)
   }
 
-  const url = URL.createObjectURL(await response.blob())
+  return response.blob()
+}
+
+function saveBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.download = fileName
@@ -218,12 +216,70 @@ export async function downloadFile(
   URL.revokeObjectURL(url)
 }
 
+/** Fetches a file endpoint and hands the browser the file. */
+export async function downloadFile(
+  path: string,
+  /** Including the extension, e.g. `stock-ledger-2026-11-29.csv`. */
+  fileName: string,
+  query?: Record<string, QueryValue>,
+): Promise<void> {
+  saveBlob(await fetchFile(path, query), fileName)
+}
+
 export function downloadPdf(
   path: string,
   fileName: string,
   query?: Record<string, QueryValue>,
 ): Promise<void> {
   return downloadFile(path, `${fileName}.pdf`, query)
+}
+
+// The frame has to outlive the print dialog, and browsers don't reliably say
+// when that closes for a PDF, so the last one stays until the next print.
+let clearLastPrint: (() => void) | undefined
+
+/** Fetches a PDF and opens the browser's print dialog on it, without saving it.
+ *
+ * It prints from a hidden frame rather than a new tab, which popup blockers stop
+ * once the PDF has been awaited. A browser that can't show PDFs in the page
+ * (most phones) can't print one from there either, so it gets the file instead.
+ */
+export async function printPdf(
+  path: string,
+  fileName: string,
+  query?: Record<string, QueryValue>,
+): Promise<void> {
+  const blob = await fetchFile(path, query)
+  if (navigator.pdfViewerEnabled === false) {
+    saveBlob(blob, `${fileName}.pdf`)
+    return
+  }
+
+  clearLastPrint?.()
+  const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
+  const frame = document.createElement('iframe')
+  frame.title = `Print ${fileName}`
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
+  clearLastPrint = () => {
+    frame.remove()
+    URL.revokeObjectURL(url)
+    clearLastPrint = undefined
+  }
+
+  await new Promise<void>(resolve => {
+    frame.onload = () => resolve()
+    frame.src = url
+    document.body.appendChild(frame)
+  })
+
+  try {
+    frame.contentWindow?.focus()
+    frame.contentWindow?.print()
+  } catch {
+    // Some browsers don't let a page print their PDF viewer.
+    clearLastPrint?.()
+    saveBlob(blob, `${fileName}.pdf`)
+  }
 }
 
 // Laravel 422s put the useful detail in `errors` (e.g. "Insufficient stock

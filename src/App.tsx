@@ -180,6 +180,7 @@ const loadReports = () => import('@/modules/reports')
 const ReportPage = lazy(() => loadReports().then(m => ({ default: m.ReportPage })))
 const ReportsLanding = lazy(() => loadReports().then(m => ({ default: m.ReportsLanding })))
 const loadSales = () => import('@/modules/sales')
+const CustomerPriceList = lazy(() => loadSales().then(m => ({ default: m.CustomerPriceList })))
 const DeliveryChallanDetail = lazy(() =>
   loadSales().then(m => ({ default: m.DeliveryChallanDetail })),
 )
@@ -228,6 +229,7 @@ const IMPLEMENTED_PATHS = new Set([
   '/sales/orders',
   '/sales/delivery-challans',
   '/sales/invoices',
+  '/sales/customer-prices',
   '/inventory/ledger',
   '/inventory/stock-balance',
   '/inventory/requisitions',
@@ -383,6 +385,8 @@ function App() {
 
                 <Route path="/sales/invoices" element={<SalesInvoiceList />} />
                 <Route path="/sales/invoices/:id" element={<SalesInvoiceDetail />} />
+
+                <Route path="/sales/customer-prices" element={<CustomerPriceList />} />
 
                 <Route path="/inventory/ledger" element={<StockLedger />} />
                 <Route path="/inventory/stock-balance" element={<StockBalance />} />
