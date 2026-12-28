@@ -4,6 +4,7 @@ import type {
   ApiChecklistItem,
   ApiMaintenanceLog,
   ApiMaintenanceSchedule,
+  StartMaintenanceLogPayload,
   CompleteChecklistItemPayload,
   CompleteMaintenanceLogPayload,
   MaintenanceSchedulePayload,
@@ -50,8 +51,8 @@ export const updateMaintenanceLog = (
 export const deleteMaintenanceLog = (id: number): Promise<void> =>
   apiRequest(`/api/v1/maintenance-logs/${id}`, { method: 'DELETE' })
 
-export const startMaintenanceLog = (id: number): LogEnvelope =>
-  apiRequest(`/api/v1/maintenance-logs/${id}/start`, { method: 'POST' })
+export const startMaintenanceLog = (id: number, payload: StartMaintenanceLogPayload): LogEnvelope =>
+  apiRequest(`/api/v1/maintenance-logs/${id}/start`, { method: 'POST', body: payload })
 
 export const completeMaintenanceLog = (
   id: number,

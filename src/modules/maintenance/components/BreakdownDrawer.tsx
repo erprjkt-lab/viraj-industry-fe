@@ -13,6 +13,7 @@ import { useFurnaceHeatCount } from '@/modules/production/hooks/useFurnaceLogs'
 import type { MaintenanceLog } from '@/types/maintenance'
 import { formatDateTime } from '@/utils/date'
 import { useReportBreakdown, useUpdateMaintenanceLog } from '../hooks/useMaintenance'
+import { notInFuture } from './repairTimeRules'
 import { searchFilter } from './searchFilter'
 
 interface FormValues {
@@ -137,7 +138,11 @@ const BreakdownDrawerInner: FC<BreakdownDrawerProps> = ({ open, log, onClose }) 
         <Form.Item
           label="Date & Time of Breakdown"
           name="reportedAt"
-          rules={[{ required: true, message: 'Breakdown time is required' }]}
+          rules={[
+            { required: true, message: 'Breakdown time is required' },
+            // Fixed once reported, and the repair can't start before it.
+            ...(log ? [] : [notInFuture]),
+          ]}
         >
           <DatePicker
             showTime={{ format: 'HH:mm' }}

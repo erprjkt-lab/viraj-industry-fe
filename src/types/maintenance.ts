@@ -20,6 +20,8 @@ export interface MaintenanceLog {
   performedByName?: string
   description?: string
   measuredValue?: string
+  /** Furnace heats run between the previous finished maintenance and this one. */
+  heatCount?: number
   cost?: number
   status: MaintenanceLogStatus
   approvedByName?: string
