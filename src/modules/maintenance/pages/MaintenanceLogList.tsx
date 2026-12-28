@@ -26,6 +26,7 @@ import type { MaintenanceLog, MaintenanceLogStatus } from '@/types/maintenance'
 import { formatDateTime } from '@/utils/date'
 import { BreakdownDrawer } from '../components/BreakdownDrawer'
 import { CompleteLogModal } from '../components/CompleteLogModal'
+import { StartRepairModal } from '../components/StartRepairModal'
 import { searchFilter } from '../components/searchFilter'
 import {
   breakdownHours,
@@ -33,7 +34,6 @@ import {
   useApproveMaintenanceLog,
   useDeleteMaintenanceLog,
   useMaintenanceLogs,
-  useStartMaintenanceLog,
 } from '../hooks/useMaintenance'
 
 const STATUS: Record<MaintenanceLogStatus, { badge: StatusBadgeStatus; label: string }> = {
@@ -71,6 +71,15 @@ const COLUMNS: TableColumnsType<MaintenanceLog> = [
       log.type === 'preventive'
         ? text([log.checklistItemText, log.description].filter(Boolean).join(' — '))
         : text(log.description),
+  },
+  {
+    // Logs saved before ERP-BE recorded the count have none.
+    title: 'Heats Since Last Maintenance',
+    dataIndex: 'heatCount',
+    key: 'heatCount',
+    width: 130,
+    align: 'right',
+    render: (count?: number) => count ?? '—',
   },
   {
     title: 'Maintenance Done',
@@ -130,6 +139,7 @@ export const MaintenanceLogList: FC = () => {
   const { canWrite, canModify, canDelete, canApprove } = usePagePermission()
 
   const [drawer, setDrawer] = useState<{ open: boolean; log?: MaintenanceLog }>({ open: false })
+  const [starting, setStarting] = useState<MaintenanceLog>()
   const [completing, setCompleting] = useState<MaintenanceLog>()
   const [machineId, setMachineId] = useState<string>()
   const [type, setType] = useState<number>()
@@ -153,7 +163,6 @@ export const MaintenanceLogList: FC = () => {
     ...dates,
   })
   const { data: machines, select: machinesSelect } = usePagedLookup(useMachines)
-  const { mutateAsync: start } = useStartMaintenanceLog()
   const { mutateAsync: approve } = useApproveMaintenanceLog()
   const { mutateAsync: remove } = useDeleteMaintenanceLog()
 
@@ -176,10 +185,7 @@ export const MaintenanceLogList: FC = () => {
       icon: <PlayCircleOutlined />,
       variant: 'primary',
       hidden: !canWrite || log.status !== 'open',
-      onClick: () =>
-        confirm(`Start repair on ${log.machineName ?? 'this machine'} now?`, () =>
-          run(start(log.id), 'Repair started'),
-        ),
+      onClick: () => setStarting(log),
     },
     {
       key: 'complete',
@@ -310,6 +316,7 @@ export const MaintenanceLogList: FC = () => {
         log={drawer.log}
         onClose={() => setDrawer({ open: false })}
       />
+      <StartRepairModal log={starting} onClose={() => setStarting(undefined)} />
       <CompleteLogModal log={completing} onClose={() => setCompleting(undefined)} />
     </div>
   )

@@ -14,6 +14,7 @@ const api = (over: Partial<ApiMaintenanceLog>): ApiMaintenanceLog => ({
   performed_by: null,
   description: 'Spindle jam',
   measured_value: null,
+  heat_count: null,
   cost: '1500.00',
   status: 0,
   approved_by: null,
@@ -30,6 +31,12 @@ describe('maintenance logs', () => {
       cost: 1500,
     })
     expect(toMaintenanceLog(api({ status: 1 })).status).toBe('in_progress')
+  })
+
+  it('keeps a heat count of 0 apart from a log with none saved', () => {
+    expect(toMaintenanceLog(api({ heat_count: 12 })).heatCount).toBe(12)
+    expect(toMaintenanceLog(api({ heat_count: 0 })).heatCount).toBe(0)
+    expect(toMaintenanceLog(api({ heat_count: null })).heatCount).toBeUndefined()
   })
 
   it('counts breakdown hours from the breakdown, not from the repair start', () => {

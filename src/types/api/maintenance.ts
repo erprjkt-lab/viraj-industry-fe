@@ -21,6 +21,8 @@ export interface ApiMaintenanceLog {
   performed_by_name?: string | null
   description: string | null
   measured_value: string | null
+  /** Furnace heats since the machine's previous finished maintenance, fixed when the log is created. */
+  heat_count: number | null
   cost: string | null
   status: ApiMaintenanceLogStatus
   approved_by: number | null
@@ -42,7 +44,13 @@ export interface UpdateMaintenanceLogPayload {
   cost?: number | null
 }
 
+export interface StartMaintenanceLogPayload {
+  started_at?: string
+}
+
 export interface CompleteMaintenanceLogPayload {
+  /** Corrects the saved repair start; omit to keep it. */
+  started_at?: string
   completed_at?: string
   cost?: number | null
 }

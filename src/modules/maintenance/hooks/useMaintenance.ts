@@ -25,6 +25,7 @@ import type {
   CompleteMaintenanceLogPayload,
   MaintenanceSchedulePayload,
   ReportBreakdownPayload,
+  StartMaintenanceLogPayload,
   UpdateMaintenanceLogPayload,
 } from '@/types/api/maintenance'
 import type {
@@ -59,6 +60,7 @@ export function toMaintenanceLog(api: ApiMaintenanceLog): MaintenanceLog {
     performedByName: opt(api.performed_by_name),
     description: opt(api.description),
     measuredValue: opt(api.measured_value),
+    heatCount: opt(api.heat_count),
     cost: api.cost != null ? Number(api.cost) : undefined,
     status: LOG_STATUSES[api.status] ?? 'open',
     approvedByName: opt(api.approved_by_name),
@@ -128,7 +130,9 @@ export const useUpdateMaintenanceLog = () =>
   )
 
 export const useStartMaintenanceLog = () =>
-  useMaintenanceMutation((id: string) => startMaintenanceLog(Number(id)))
+  useMaintenanceMutation(({ id, payload }: { id: string; payload: StartMaintenanceLogPayload }) =>
+    startMaintenanceLog(Number(id), payload),
+  )
 
 export const useCompleteMaintenanceLog = () =>
   useMaintenanceMutation(

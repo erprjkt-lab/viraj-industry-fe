@@ -2,10 +2,13 @@ import { App, DatePicker, Form, InputNumber } from 'antd'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import type { FC } from 'react'
+import { useEffect } from 'react'
 import { getErrorMessage } from '@/api/client'
 import { Modal } from '@/components/ui/Modal'
 import type { MaintenanceLog } from '@/types/maintenance'
+import { formatDateTime } from '@/utils/date'
 import { useCompleteMaintenanceLog } from '../hooks/useMaintenance'
+import { notBefore, notInFuture } from './repairTimeRules'
 
 export interface CompleteLogModalProps {
   log?: MaintenanceLog
@@ -15,16 +18,32 @@ export interface CompleteLogModalProps {
 /** Closes an in-progress repair; ERP-BE works the downtime out from its start time. */
 export const CompleteLogModal: FC<CompleteLogModalProps> = ({ log, onClose }) => {
   const { message } = App.useApp()
-  const [form] = Form.useForm<{ completedAt: Dayjs; cost?: number }>()
+  const [form] = Form.useForm<{ startedAt: Dayjs; completedAt: Dayjs; cost?: number }>()
   const { mutateAsync: complete, isPending } = useCompleteMaintenanceLog()
+
+  useEffect(() => {
+    if (log)
+      form.setFieldsValue({
+        startedAt: log.startedAt ? dayjs(log.startedAt) : undefined,
+        completedAt: dayjs(),
+        cost: undefined,
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [log?.id])
 
   const handleOk = async () => {
     if (!log) return
-    const values = await form.validateFields()
+    // The form shows its own errors, so a failed check just stops here.
+    const values = await form.validateFields().catch(() => undefined)
+    if (!values) return
     try {
       await complete({
         id: log.id,
-        payload: { completed_at: values.completedAt.toISOString(), cost: values.cost ?? null },
+        payload: {
+          started_at: values.startedAt.toISOString(),
+          completed_at: values.completedAt.toISOString(),
+          cost: values.cost ?? null,
+        },
       })
       message.success('Maintenance marked done')
       onClose()
@@ -43,18 +62,32 @@ export const CompleteLogModal: FC<CompleteLogModalProps> = ({ log, onClose }) =>
       confirmLoading={isPending}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" preserve={false} initialValues={{ completedAt: dayjs() }}>
+      <Form form={form} layout="vertical" preserve={false}>
+        <Form.Item
+          label="Repair Start Time"
+          name="startedAt"
+          extra={log?.reportedAt ? `Breakdown: ${formatDateTime(log.reportedAt)}` : undefined}
+          rules={[
+            { required: true, message: 'Required' },
+            notBefore(log?.reportedAt, 'Cannot be before the breakdown'),
+            notInFuture,
+          ]}
+        >
+          <DatePicker
+            showTime={{ format: 'HH:mm' }}
+            format="DD-MM-YYYY HH:mm"
+            style={{ width: '100%' }}
+          />
+        </Form.Item>
         <Form.Item
           label="Maintenance Done Time"
           name="completedAt"
+          dependencies={['startedAt']}
           rules={[
             { required: true, message: 'Required' },
-            {
-              validator: async (_, value?: Dayjs) => {
-                if (value && log?.startedAt && value.isBefore(dayjs(log.startedAt)))
-                  throw new Error('Cannot be before the repair started')
-              },
-            },
+            ({ getFieldValue }) =>
+              notBefore(getFieldValue('startedAt'), 'Cannot be before the repair started'),
+            notInFuture,
           ]}
         >
           <DatePicker
